@@ -1,0 +1,13 @@
+# WC26-prediction — pinned to cp314 wheels confirmed available 2026-06-06
+# numpy and matplotlib are preinstalled (numpy 2.4.1, matplotlib 3.10.8)
+pandas==3.0.3
+scikit-learn==1.9.0
+scipy==1.17.1
+xgboost==3.2.0
+seaborn==0.13.2
+requests==2.34.2
+beautifulsoup4==4.14.3
+lxml==6.1.1
+pyarrow>=18.0.0
+tqdm>=4.66.0
+pytest>=8.0.0

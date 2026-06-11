@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(py -m pip install:*)",
+      "Bash(py -m pytest:*)",
+      "Bash(py -m src.*)",
+      "Bash(py -c:*)",
+      "Bash(py src/*)",
+      "Bash(mkdir:*)",
+      "Bash(ls:*)",
+      "Bash(git add:*)",
+      "Bash(git status:*)",
+      "Bash(git commit:*)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

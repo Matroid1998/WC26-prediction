@@ -1,0 +1,1843 @@
+[
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/former_names.csv",
+    "status": 200,
+    "sha256": "2d57f59a3ac13b24c2fcf208ced5a38710529d122da38929838d0980b002677e",
+    "bytes": 1691,
+    "from_cache": false,
+    "note": ""
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/results.csv",
+    "status": 200,
+    "sha256": "709daa00d73beb6072e7f2fee5761de83699e5a6fcb1a77df6388ba3f2dc1938",
+    "bytes": 3720197,
+    "from_cache": false,
+    "note": "martj42 results"
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/shootouts.csv",
+    "status": 200,
+    "sha256": "fcee6309af6af2a95bf05b7137d28e3027abb4d0ced8d5d754a9444175c505b6",
+    "bytes": 28692,
+    "from_cache": false,
+    "note": "martj42 shootouts"
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/goalscorers.csv",
+    "status": 200,
+    "sha256": "6a0984888333d3c67ea16966d34d964bac422857d361e8439ea4371e8faff52d",
+    "bytes": 3253883,
+    "from_cache": false,
+    "note": "martj42 goalscorers"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&titles=2026_FIFA_World_Cup",
+    "status": 200,
+    "sha256": "e3705a7012b72eb27482c80c430c62e4aa6b69f7536b02383f5a67ecdbe32c39",
+    "bytes": 1619,
+    "from_cache": false,
+    "note": "test"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=2025_UEFA_Champions_League_final&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "221c4144f9c037a06cd8c5d01708f7105ec530b953718cce379f5bd6647d6578",
+    "bytes": 4484,
+    "from_cache": false,
+    "note": "ucl2025 test"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=2025_UEFA_Champions_League_final&prop=wikitext&format=json",
+    "status": 200,
+    "sha256": "f3a4828570ad378e814b2f682a50969a6ec8973e66ca144b04f3f6e7c9ad006a",
+    "bytes": 52706,
+    "from_cache": false,
+    "note": "ucl2025 full"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=2024_UEFA_Champions_League_final&prop=wikitext&format=json",
+    "status": 200,
+    "sha256": "967d6276d307197358f611af5344932c290420e543d403280f5a5f1093429ef3",
+    "bytes": 73149,
+    "from_cache": false,
+    "note": "ucl final 2024_UEFA_Champions_League_final"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Argentina_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "5064c2e04b4d043f161da40382003e13200902c70d530834e877dd8e90988996",
+    "bytes": 18983,
+    "from_cache": false,
+    "note": "arg nt test"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Algeria_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8fdd693b5ae119e826d0045a8f371b2541b847aa76c567fb816eb52643c49d45",
+    "bytes": 7813,
+    "from_cache": false,
+    "note": "coach Algeria_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Vladimir_Petkovi\u0107&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "fd8ce9af300ccee044e9fae52b5fbb9e378708a74a4b1c9ef0a041867dacc6ee",
+    "bytes": 4776,
+    "from_cache": false,
+    "note": "coach Vladimir_Petkovi\u0107"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Lionel_Scaloni&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "f1da4d4f3fa5e0311f4b058b7f17867493b5f56b186b4bb57487554cb974454c",
+    "bytes": 6437,
+    "from_cache": false,
+    "note": "coach Lionel_Scaloni"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Australia_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "0fc1a14a87edfaca290dbd54a96114dee93fa78dd2f2e18508987be4c0c50277",
+    "bytes": 135,
+    "from_cache": false,
+    "note": "coach Australia_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Austria_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8f339d970c030210f9454e0271d39253a33de11c77dd9085b9db126296d41131",
+    "bytes": 7286,
+    "from_cache": false,
+    "note": "coach Austria_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Ralf_Rangnick&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a707cbb6df76d307288be5d84ddcf8c3a091f8bfc5ffef1e1c9b3aa851ed3d7d",
+    "bytes": 8685,
+    "from_cache": false,
+    "note": "coach Ralf_Rangnick"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Belgium_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "c459de5bb5155030d7f76332ea16c5cd5331d39ba6e0652d27ed19d4f3fc0a24",
+    "bytes": 7220,
+    "from_cache": false,
+    "note": "coach Belgium_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Rudi_Garcia&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "013215078e0280f1103cb3cbab6d4c1cd84d2e951535964b60f1ab7ef9cb7faf",
+    "bytes": 3470,
+    "from_cache": false,
+    "note": "coach Rudi_Garcia"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Bosnia_and_Herzegovina_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "ffbac2d6b173a99106890db522be3a477bcd9f4f6fcc78708a05005044a6a030",
+    "bytes": 7308,
+    "from_cache": false,
+    "note": "coach Bosnia_and_Herzegovina_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Sergej_Barbarez&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8e2e8ee8d950d872b10bbcfe1d8f7f7cf1ab0f149c51f8d211b196affa877616",
+    "bytes": 4020,
+    "from_cache": false,
+    "note": "coach Sergej_Barbarez"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Brazil_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "ace2631aabec5f2df163e7c20536fb6317368526137a3fe3b3ce125990394d33",
+    "bytes": 23210,
+    "from_cache": false,
+    "note": "coach Brazil_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Carlo_Ancelotti&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "3f3643167fac8654c0cbff53ae6cc52e4591bf925eafc3263b787044e8c6db51",
+    "bytes": 11894,
+    "from_cache": false,
+    "note": "coach Carlo_Ancelotti"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Canada_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "4085b2083b170b011314448595d62fa7bd4e8b0d74f0cacc78b3b6efba8f8b9b",
+    "bytes": 150,
+    "from_cache": false,
+    "note": "coach Canada_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Cape_Verde_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "783d60e6cef143c4ff5e001578523d7429fbfdb38a2ae60d6838356d1cab6624",
+    "bytes": 6924,
+    "from_cache": false,
+    "note": "coach Cape_Verde_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Bubista&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "572dd39845ac099ae9225bd77413edace2573460caa6d62b8f68678a1d785a3a",
+    "bytes": 2375,
+    "from_cache": false,
+    "note": "coach Bubista"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Colombia_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "755415f52dbfa207dc7d171cb4ebec66e3d6bcfbeccd5dcee558c4da1e899a1f",
+    "bytes": 10645,
+    "from_cache": false,
+    "note": "coach Colombia_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=N\u00e9stor_Lorenzo&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "0ddd13345a7bc5d03c3a4798df90bf1acc19a390aa85bf2aa529879ecaf3217e",
+    "bytes": 3823,
+    "from_cache": false,
+    "note": "coach N\u00e9stor_Lorenzo"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Croatia_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "d0697fd498c803269a530e064f3e9f44642a2dbf1e9228935614861a2419f902",
+    "bytes": 6414,
+    "from_cache": false,
+    "note": "coach Croatia_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Zlatko_Dali\u0107&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "e4cd6a8c63372cf148be9187e334f43c5283181b8b1dfdc8d8506712f0fbfb5b",
+    "bytes": 5257,
+    "from_cache": false,
+    "note": "coach Zlatko_Dali\u0107"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Cura\u00e7ao_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "d327e5188e1fec41396cae63422b30eb715e4c968ec3b1cf81a5c551d58c48f9",
+    "bytes": 6904,
+    "from_cache": false,
+    "note": "coach Cura\u00e7ao_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Dick_Advocaat&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "12fcbe5dee8eb6c02a17c77357829a4331a5ee21ca24de8b9990cad8636e506e",
+    "bytes": 5703,
+    "from_cache": false,
+    "note": "coach Dick_Advocaat"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Czech_Republic_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "2b6ff9f0c759c694d8c269f718e02c9086f67c79a398d62095b81226f0bc8a0e",
+    "bytes": 7986,
+    "from_cache": false,
+    "note": "coach Czech_Republic_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Miroslav_Koubek&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "2cb28636d0d20c712ed68a2fa0cd6e3cc8a28a335db7dbcce23327ef78047440",
+    "bytes": 3173,
+    "from_cache": false,
+    "note": "coach Miroslav_Koubek"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=DR_Congo_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "07decb1a30880ea532053c4eb6e2c10d4323e9a0af9a6a9a62822642fc2aa99e",
+    "bytes": 5789,
+    "from_cache": false,
+    "note": "coach DR_Congo_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=S\u00e9bastien_Desabre&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "19367b038ff04bd0911bd68da29e9d279b5f08a5d32c57ffce80be647e92683f",
+    "bytes": 3864,
+    "from_cache": false,
+    "note": "coach S\u00e9bastien_Desabre"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Ecuador_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a150c872f4e82e50d7869a1590d41c4d0a2c8085fe6e3d8cc5a4b9873576eaf4",
+    "bytes": 5709,
+    "from_cache": false,
+    "note": "coach Ecuador_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Sebasti\u00e1n_Beccacece&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9fe2c86337a37bfaf9ddf1923f06efc48828d87f8ebe6f47c67cf95d1d4c04f1",
+    "bytes": 2666,
+    "from_cache": false,
+    "note": "coach Sebasti\u00e1n_Beccacece"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Egypt_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "94078ee39c467ec7e63b3b3f809e5a20b6eb7d37e8fa7ad3ddf8d76cf00bb29e",
+    "bytes": 7912,
+    "from_cache": false,
+    "note": "coach Egypt_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Hossam_Hassan&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a2641ec6763a72101e22b20f79e4160686df9524157b84e9511ce8b94ac4e42c",
+    "bytes": 6297,
+    "from_cache": false,
+    "note": "coach Hossam_Hassan"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=England_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "1ec8f9f5b02423cb8251f60e566633c0d8ecfc028db0a2b7699c81e5635c25ef",
+    "bytes": 7581,
+    "from_cache": false,
+    "note": "coach England_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Thomas_Tuchel&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "ea4a5a5fb67df6b7003c0abfd02c7a3e27965f82c8a5a15cedc4c760e51a08af",
+    "bytes": 5290,
+    "from_cache": false,
+    "note": "coach Thomas_Tuchel"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=France_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "397bd9f6ea6e004838cd443c9d7cc9be95aa26ec14a2a8bf7438e476d464ece1",
+    "bytes": 16033,
+    "from_cache": false,
+    "note": "coach France_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Didier_Deschamps&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "b852162cafb972a385e813d4f9e75708ea51932c6781c98f16d6589b9e4149b5",
+    "bytes": 8780,
+    "from_cache": false,
+    "note": "coach Didier_Deschamps"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Germany_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a2c63c5724c4564c95a2ee6a99595bc2f6bbe867fe9c0a941ba699207e517956",
+    "bytes": 16794,
+    "from_cache": false,
+    "note": "coach Germany_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Julian_Nagelsmann&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "7485350777440195eed5d4562692953813b0c17e34ebf4dcf34907ad9b8fbedf",
+    "bytes": 3337,
+    "from_cache": false,
+    "note": "coach Julian_Nagelsmann"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Ghana_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "f611c8749119898f7e7fbda33f2aff20334cb7be53add1b36301a8d4716b97aa",
+    "bytes": 8660,
+    "from_cache": false,
+    "note": "coach Ghana_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Carlos_Queiroz&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "4a2e7e10a9ce2b896b2474d19511a10c76ad4b9560f7a618658fa5dd2977af8f",
+    "bytes": 6313,
+    "from_cache": false,
+    "note": "coach Carlos_Queiroz"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Haiti_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "aeba4c6d363d6ff3bce143104babf9887433639a57bd1d4d75c1b176b57e842e",
+    "bytes": 11232,
+    "from_cache": false,
+    "note": "coach Haiti_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=S\u00e9bastien_Mign\u00e9&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a1046cc646cbd31de90b1d28b3d18599d7348f54482f980f477e45cbb3b08ab2",
+    "bytes": 2491,
+    "from_cache": false,
+    "note": "coach S\u00e9bastien_Mign\u00e9"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Iran_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a060a9aa37412f905235dae532d7b3beb79c32076d42eae6fe58ca74f2277abd",
+    "bytes": 11043,
+    "from_cache": false,
+    "note": "coach Iran_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Amir_Ghalenoei&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "5b590e7bb153fd58007e90851786f3b12924869c63a916aab8e9e532a81d6e3e",
+    "bytes": 3882,
+    "from_cache": false,
+    "note": "coach Amir_Ghalenoei"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Iraq_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "036755f690147ef611624a4814abe5805f844598a1ced7d61c3f0efbe9e235a6",
+    "bytes": 10303,
+    "from_cache": false,
+    "note": "coach Iraq_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Graham_Arnold&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "30d868d80a9baa9fbf634effcfdcc616264028538880d72af0d79e47aa9203f6",
+    "bytes": 7371,
+    "from_cache": false,
+    "note": "coach Graham_Arnold"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Ivory_Coast_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "03b12bd41be1a0468569c212acdb0c5bab4a0e9775ae4bb54983eddcc153fe3e",
+    "bytes": 5125,
+    "from_cache": false,
+    "note": "coach Ivory_Coast_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Emerse_Fa\u00e9&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "f1afbff275b0df2c32eab58416e540273238ffff7adbf982ca8d2ae2eb517f73",
+    "bytes": 3020,
+    "from_cache": false,
+    "note": "coach Emerse_Fa\u00e9"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Japan_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "41018a79928330312bd0655727d94fa8065280628641dcafba889e4771b393b7",
+    "bytes": 14483,
+    "from_cache": false,
+    "note": "coach Japan_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Hajime_Moriyasu&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "4a1549246cfe9dc9953eabe35775ad5e789b31bacb5b91ad9d6f47390f4707b4",
+    "bytes": 3095,
+    "from_cache": false,
+    "note": "coach Hajime_Moriyasu"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Jordan_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9ef6d7035e362f1a8d4075fee7d8c4855bc991d2ad2734e89fbc76a6e21a684f",
+    "bytes": 7410,
+    "from_cache": false,
+    "note": "coach Jordan_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Jamal_Sellami&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "3f730ed3adef5996af148ba98c07e37f4063e81696c786c1e8f80ee94ba12259",
+    "bytes": 2174,
+    "from_cache": false,
+    "note": "coach Jamal_Sellami"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Mexico_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "2ddea9f4b4011be7e0f821e1573735af69f128442ee5f1fd2a8065119c3e3f79",
+    "bytes": 14167,
+    "from_cache": false,
+    "note": "coach Mexico_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Javier_Aguirre&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "259c93eba527dcee7132f62a53e979f6b7d2ba104d1360fd404fb893386d65d6",
+    "bytes": 5891,
+    "from_cache": false,
+    "note": "coach Javier_Aguirre"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Morocco_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "6ed0592f8444e0babdfd1a66fa919235a8711b0c22d944951b5a1643570cdebf",
+    "bytes": 7808,
+    "from_cache": false,
+    "note": "coach Morocco_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Mohamed_Ouahbi&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "2c8b4793b9ca267c18799fe83ca456a7505c560a4513bd2cd428874535165ca9",
+    "bytes": 2211,
+    "from_cache": false,
+    "note": "coach Mohamed_Ouahbi"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Netherlands_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8fd7e893cd5c907d5911e11e29db419e316f8a4c7c8b9f7c037340d8de02062a",
+    "bytes": 9088,
+    "from_cache": false,
+    "note": "coach Netherlands_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Ronald_Koeman&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "49a576cc854abf5f57aeebe65111c15ed85549d520a7ead82d2337e2adc5ff0f",
+    "bytes": 8176,
+    "from_cache": false,
+    "note": "coach Ronald_Koeman"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Norway_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "f5b9abf0e6489be8c3df26056e3327341bc73c20c403d1b53dc3d18e820139cb",
+    "bytes": 6427,
+    "from_cache": false,
+    "note": "coach Norway_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=St\u00e5le_Solbakken&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "680528b804bc1d46359c12a962ea2b91b2bb3c430161224c93815eed6f287765",
+    "bytes": 3885,
+    "from_cache": false,
+    "note": "coach St\u00e5le_Solbakken"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Panama_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "639fa1b66b2d0346daaa0faff0b67dd3abb4b2ab6305fe6743bbaf845c26879a",
+    "bytes": 10049,
+    "from_cache": false,
+    "note": "coach Panama_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Thomas_Christiansen&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "d07d85462da64bdadb2bba5033b0892f39d27bb8d3a86edfff79d5cb933cf529",
+    "bytes": 4489,
+    "from_cache": false,
+    "note": "coach Thomas_Christiansen"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Paraguay_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "ac37ee457fb93796e12fc1a951caed5c299519a4d23c9c5789c241a7d005e5eb",
+    "bytes": 5538,
+    "from_cache": false,
+    "note": "coach Paraguay_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Gustavo_Alfaro&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "775ebc14114184ccb506ade272d54bafde823ce0f58f46228b1c5bfb02ae05fa",
+    "bytes": 3316,
+    "from_cache": false,
+    "note": "coach Gustavo_Alfaro"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Portugal_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "e64f330f61356f7c55271e7a155c8ce58e1e9b3925df445aeda157a12dc576ac",
+    "bytes": 9152,
+    "from_cache": false,
+    "note": "coach Portugal_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Roberto_Mart\u00ednez&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9769dd159a0d6474f08043bae9f83a87454655a5a7d912be17c3ad2ff4a18134",
+    "bytes": 5610,
+    "from_cache": false,
+    "note": "coach Roberto_Mart\u00ednez"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Qatar_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "83fd0c0d3b460c087315af10ed1c31f4167a59940fe2e086b616f9d56d6612b0",
+    "bytes": 10013,
+    "from_cache": false,
+    "note": "coach Qatar_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Julen_Lopetegui&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "670ed12be0ac7af48e422e3936b765dd9c5c1ed560f0b2e965f1918d16933ef5",
+    "bytes": 5670,
+    "from_cache": false,
+    "note": "coach Julen_Lopetegui"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Saudi_Arabia_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "b91e15c9a804323242fd479988ad13f9d9cc2f396baafa3fb1dc12a2c702bf83",
+    "bytes": 11166,
+    "from_cache": false,
+    "note": "coach Saudi_Arabia_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Georgios_Donis&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "0a465cb5cf5e69f216a3dae23f408ce7fec8c5e976fbeedcaac6f9895aa33a96",
+    "bytes": 3562,
+    "from_cache": false,
+    "note": "coach Georgios_Donis"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Scotland_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "e5f77bbfeb688a57ef9e1e2ebdfb8a0e79b3d936ef8ae65f8556a9ef7bb6ca6a",
+    "bytes": 8040,
+    "from_cache": false,
+    "note": "coach Scotland_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Steve_Clarke&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "5e769e346779208ea545a07180b1ad0342f4492cea3a94089ed23d3a2da9f4e9",
+    "bytes": 4453,
+    "from_cache": false,
+    "note": "coach Steve_Clarke"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Senegal_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "aa8d5c3783fc1c7ca9cab9ebd7736027cd6c6dee5a82a354ee51cdf4cd8ae5dd",
+    "bytes": 7184,
+    "from_cache": false,
+    "note": "coach Senegal_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Pape_Thiaw&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "c56c87e15a69b92cc69cf4886e7a5ff0f52f6ead0c7a7b69218b3ac001480478",
+    "bytes": 2820,
+    "from_cache": false,
+    "note": "coach Pape_Thiaw"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=South_Africa_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "0ab14617d81507d8d6926c02cb15cee1b59034f987bec1bb05a539ef6504c18b",
+    "bytes": 193,
+    "from_cache": false,
+    "note": "coach South_Africa_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=South_Korea_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9317648f8f17cee8f5f6b2f3af5d06c7fbd72eb9412e9306e64dc5687ea76be6",
+    "bytes": 7891,
+    "from_cache": false,
+    "note": "coach South_Korea_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Hong_Myung-bo&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "effe46ccbfe6e04943d75eafa058557e824655bb9613888d204300d1ec9642af",
+    "bytes": 6451,
+    "from_cache": false,
+    "note": "coach Hong_Myung-bo"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Spain_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "719ca3878aaed34275960712dd8312da2f846d72576965af082515127a368a95",
+    "bytes": 12784,
+    "from_cache": false,
+    "note": "coach Spain_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Luis_de_la_Fuente_(footballer,_born_1961)&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "fce51ae9ac4943383a9ae876ec6323b0451e5917f03f8796e53a57b062ed6303",
+    "bytes": 6060,
+    "from_cache": false,
+    "note": "coach Luis_de_la_Fuente_(footballer,_born_1961)"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Switzerland_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "7ac9300ba5f51f972f40295ea1469d3271555875e341136014015639e1e340ae",
+    "bytes": 7827,
+    "from_cache": false,
+    "note": "coach Switzerland_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Murat_Yakin&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a5669a3254cca12e58939997a0618dec11e54754f42a21bc7063f9a3161fe4b8",
+    "bytes": 3193,
+    "from_cache": false,
+    "note": "coach Murat_Yakin"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Tunisia_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9ff24e7dc9df382ee26e695aa1a43d0c5e8733c921171f64693a921f085649f3",
+    "bytes": 10835,
+    "from_cache": false,
+    "note": "coach Tunisia_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Sabri_Lamouchi&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "bb5562e6701120f8d2ccc6ce1f3ab4f40a434c8c6bcbad251d073dd282fde9a8",
+    "bytes": 3416,
+    "from_cache": false,
+    "note": "coach Sabri_Lamouchi"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Turkey_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "5da705f9e7ebbf0a9ee5594fba6650d632d1b1bae0bdbafcab16b6473757021c",
+    "bytes": 10143,
+    "from_cache": false,
+    "note": "coach Turkey_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Vincenzo_Montella&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "acd8e95bb982077ee0f9e008251fbb4a765a80f4c083a7b0f30961f1df09de5e",
+    "bytes": 8101,
+    "from_cache": false,
+    "note": "coach Vincenzo_Montella"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=United_States_men's_national_soccer_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "56f2d2185b8cc05d83e8f2fd80b27bc908620b94c26e72a7668019fabfc0104b",
+    "bytes": 14805,
+    "from_cache": false,
+    "note": "coach United_States_men's_national_soccer_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Mauricio_Pochettino&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8cd7dcb7a4d1b6dc13cb4651b50d5b919c74b12ac2ff1a7f27540dbb38a640d4",
+    "bytes": 6685,
+    "from_cache": false,
+    "note": "coach Mauricio_Pochettino"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Uruguay_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "87e0106bd3c908c243413f6fde4b650ae58be6c077ab641d6ae50721fe12158c",
+    "bytes": 19899,
+    "from_cache": false,
+    "note": "coach Uruguay_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Marcelo_Bielsa&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "6e408b5be28cdade46d755d190dcb9ab0a89fbf7a03693b4177df9a2474b659a",
+    "bytes": 13083,
+    "from_cache": false,
+    "note": "coach Marcelo_Bielsa"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Uzbekistan_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "a55d064294f7e663a2cd34471653d0203b8e5e314c5240db071c87800f66c976",
+    "bytes": 5273,
+    "from_cache": false,
+    "note": "coach Uzbekistan_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Fabio_Cannavaro&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "101691fb455c2f1f2084335185491b2317120c889dba46ff2b5d3cbf3365550a",
+    "bytes": 9631,
+    "from_cache": false,
+    "note": "coach Fabio_Cannavaro"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Australia_men's_national_soccer_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "b39c995e4b93ab5b1be5b8841c5652b0b45e99cf5025384a85a710f34a379efc",
+    "bytes": 9020,
+    "from_cache": false,
+    "note": "coach Australia_men's_national_soccer_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Tony_Popovic&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "2edc61785077744b46ff0750fd88944c161dba5237764d98384fa8b4b250065e",
+    "bytes": 4815,
+    "from_cache": false,
+    "note": "coach Tony_Popovic"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Canada_men's_national_soccer_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "4c32ac77e1a282ea52a2481e7377d62da1b6335b2b098bc3e51f53084fefacf0",
+    "bytes": 9579,
+    "from_cache": false,
+    "note": "coach Canada_men's_national_soccer_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Jesse_Marsch&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "70ceeefc43aeeff866495e33c18f91407e115c46a501abde408612715ae36836",
+    "bytes": 5066,
+    "from_cache": false,
+    "note": "coach Jesse_Marsch"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=South_Africa_national_soccer_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "381c10f72d48267e52cadec16188bbc7186d974774d1ddaf0071afa7f62ca467",
+    "bytes": 10504,
+    "from_cache": false,
+    "note": "coach South_Africa_national_soccer_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Hugo_Broos&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "9b9b02d288b3553fe4493d5b98b2510a51be1c5cef6b23a47edd26900ea3013c",
+    "bytes": 2790,
+    "from_cache": false,
+    "note": "coach Hugo_Broos"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=New_Zealand_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "f5782157d262a5746d569267d0062a91ca62944c1cf40301ea6d9d83cabea746",
+    "bytes": 417,
+    "from_cache": false,
+    "note": "nt check2"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Sweden_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "60c2d46d576150bffb7a126b3571e363d1837ad7e8a1f64269d6865a0c0a16ca",
+    "bytes": 244,
+    "from_cache": false,
+    "note": "nt check2"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=New_Zealand_men's_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "93eb63594d0a758d85abc51e9477cc91815828466dd6f33716aff11a2bc3e13d",
+    "bytes": 6280,
+    "from_cache": false,
+    "note": "coach New_Zealand_men's_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Darren_Bazeley&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "d3b73a4257c0e9f4311eb23a3f1ea149bb7a92c8a950780c700e7502063f1206",
+    "bytes": 3553,
+    "from_cache": false,
+    "note": "coach Darren_Bazeley"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Sweden_men's_national_football_team&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "8717c8315e4ad3dc28dbb576e533fb130fe43e15bb4325a8dbe3c99e7b0450c1",
+    "bytes": 5700,
+    "from_cache": false,
+    "note": "coach Sweden_men's_national_football_team"
+  },
+  {
+    "source": "wikipedia",
+    "url": "https://en.wikipedia.org/w/api.php?action=parse&page=Graham_Potter&prop=wikitext&format=json&section=0",
+    "status": 200,
+    "sha256": "e668ba987e6e71f532a3bc4a09511f571947ecc6ecb1d9e9a3da55288c1b3fb2",
+    "bytes": 4957,
+    "from_cache": false,
+    "note": "coach Graham_Potter"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/argentinien/startseite/verein/3437",
+    "status": 200,
+    "sha256": "ee4cfd510570a21b51a031330a5f8b0b619daa17005cf3896d9b9ee160acf6d8",
+    "bytes": 171246,
+    "from_cache": false,
+    "note": "tm test"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Brazil",
+    "status": 200,
+    "sha256": "4ceb2ba1845a7f0f16a65d0e9cc4521b97439b1a116e95a02c505be4145e6be7",
+    "bytes": 135403,
+    "from_cache": false,
+    "note": "tm search"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/weltmeisterschaft-2026/teilnehmer/pokalwettbewerb/WM26",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "wc26 teams"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3437",
+    "status": 200,
+    "sha256": "62d0d75500ad67424b43f32f5f4525f69336194f034dfefd90a51a792f6955c7",
+    "bytes": 171292,
+    "from_cache": false,
+    "note": "tm slug test"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3614",
+    "status": 200,
+    "sha256": "e48e8520d00bfa8aa6bc2f8659336726991425ee6b10e2cc0ba785c2767b04a3",
+    "bytes": 155554,
+    "from_cache": false,
+    "note": "tm Algeria"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3433",
+    "status": 200,
+    "sha256": "4a260e88ddc7e32960e56129bae2f5f28634fb4f8ad14ad851cc73a9a03089e7",
+    "bytes": 160584,
+    "from_cache": false,
+    "note": "tm Australia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3383",
+    "status": 200,
+    "sha256": "e16a62fc8ad19d92f7f1e3d53a732992437bee9d495049cb913b0c7df418cc8a",
+    "bytes": 166282,
+    "from_cache": false,
+    "note": "tm Austria"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3382",
+    "status": 200,
+    "sha256": "048d9053766474927fd177813d60b7070f7c252ce0d328a50801e88f124af651",
+    "bytes": 167197,
+    "from_cache": false,
+    "note": "tm Belgium"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3445",
+    "status": 200,
+    "sha256": "316d9e653de2dd28a13aec72609a7b4c9730224ed25bf8b97f24f20901beebd8",
+    "bytes": 147779,
+    "from_cache": false,
+    "note": "tm Bosnia-Herzegovina"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3439",
+    "status": 200,
+    "sha256": "ce3117b3d71b37dbb9d6cf75803301a249222bf6ca3691fb9cacac710d671093",
+    "bytes": 167696,
+    "from_cache": false,
+    "note": "tm Brazil"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/5294",
+    "status": 200,
+    "sha256": "42179e52727fe327b1604368a18b081d573aa2480e4eace8fa63821fc12accb8",
+    "bytes": 109071,
+    "from_cache": false,
+    "note": "tm Canada"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/18741",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "tm Cape Verde"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3816",
+    "status": 200,
+    "sha256": "60e9ab2e97e16e56dee5cbd845ce34e6e37f66cba5e95589f6854aaa8753551a",
+    "bytes": 157546,
+    "from_cache": false,
+    "note": "tm Colombia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3556",
+    "status": 200,
+    "sha256": "737cd7ad72a19b0169d8d07869b2536715025d55f777030d788d866a33c9f344",
+    "bytes": 148420,
+    "from_cache": false,
+    "note": "tm Croatia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/18742",
+    "status": 200,
+    "sha256": "26d3049d9bc6ff385e0104d05625a7404356fc4cde34a3639052cc05e6c6b3d8",
+    "bytes": 130254,
+    "from_cache": false,
+    "note": "tm Cura\u00e7ao"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3267",
+    "status": 200,
+    "sha256": "15bb76a60a1f142f883ef0d3801974cf342f0fbe37e9a59728b0f4f05583d854",
+    "bytes": 189826,
+    "from_cache": false,
+    "note": "tm Czechia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3744",
+    "status": 200,
+    "sha256": "7cc3fa097258da909f7a257ac2053a91a182487c0c1269895cb8a1ae17f15aee",
+    "bytes": 129514,
+    "from_cache": false,
+    "note": "tm DR Congo"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/4344",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "tm Ecuador"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3672",
+    "status": 200,
+    "sha256": "eefa5057cb11d38ee3b240cbbbdea62b2e354ff90f7c0507ee83180d7620e263",
+    "bytes": 160374,
+    "from_cache": false,
+    "note": "tm Egypt"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3299",
+    "status": 200,
+    "sha256": "d0c20b262c80bba8d1a9ce3bbe22315f9b54cd6a5a2bf7c35e1e544296ef98f2",
+    "bytes": 174191,
+    "from_cache": false,
+    "note": "tm England"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3377",
+    "status": 200,
+    "sha256": "201330aaacae8c7e52bdba1caa7eb4c765895ea25d3188a4beafacc3ff43da18",
+    "bytes": 170814,
+    "from_cache": false,
+    "note": "tm France"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3262",
+    "status": 200,
+    "sha256": "256ab6afcad81ff3316f5204971a2154ba40799fd9f8b94c5a376f2a7352afd0",
+    "bytes": 167178,
+    "from_cache": false,
+    "note": "tm Germany"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3441",
+    "status": 200,
+    "sha256": "ac12177203b8d4706678fb67445b4901e9a3d7209680709f0d993f6af32ea46e",
+    "bytes": 154351,
+    "from_cache": false,
+    "note": "tm Ghana"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/8772",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "tm Haiti"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3582",
+    "status": 200,
+    "sha256": "77fe7ac825a4b55174145be831bee11291723178b7d92faf26b3a6b9561a4928",
+    "bytes": 160008,
+    "from_cache": false,
+    "note": "tm Iran"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3845",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "tm Iraq"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3591",
+    "status": 200,
+    "sha256": "a385d6d85286c5b5b851433209c1836952c033e64ac5ce25ef4e9a02bfb68230",
+    "bytes": 153139,
+    "from_cache": false,
+    "note": "tm Ivory Coast"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3435",
+    "status": 200,
+    "sha256": "91cf2cfc183a711c397471f4a947d9258cde45d76a949bbad5612596418e2a30",
+    "bytes": 158431,
+    "from_cache": false,
+    "note": "tm Japan"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/11201",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "tm Jordan"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/6303",
+    "status": 200,
+    "sha256": "ffa75a63ce9b436d00a52aa1e07cc8835ea7ba2c3d079c23223abc302b4c589c",
+    "bytes": 163407,
+    "from_cache": false,
+    "note": "tm Mexico"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3575",
+    "status": 200,
+    "sha256": "91fa2e3e20fc166ecfd72368d0d2dcc329897d45f1c3b0c9fb5a3802bbbdd91e",
+    "bytes": 156088,
+    "from_cache": false,
+    "note": "tm Morocco"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3379",
+    "status": 200,
+    "sha256": "207c2ada5665a644f893b18eb67e6fe3dbfe9c251bd868d1e5c4c22898179131",
+    "bytes": 167499,
+    "from_cache": false,
+    "note": "tm Netherlands"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/5972",
+    "status": 200,
+    "sha256": "c54e807e78ac51ab3250f9796ec3e36d855b8d8b96204641d6c53a88df109211",
+    "bytes": 183104,
+    "from_cache": false,
+    "note": "tm New Zealand"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3447",
+    "status": 200,
+    "sha256": "e7c92858d4133fc97213153108b0d64868d3f3a97a2e98d82eb05188bcda10d5",
+    "bytes": 159704,
+    "from_cache": false,
+    "note": "tm Norway"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/8769",
+    "status": 200,
+    "sha256": "ced1676f9981b4f5c6279966f7279605c4f2d244d8eab95138a3bd6465c76553",
+    "bytes": 101744,
+    "from_cache": false,
+    "note": "tm Panama"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3589",
+    "status": 200,
+    "sha256": "1f8f10e78d3b71443e70e2fa61fad77b04d7fbe84bbe6f336e5df846bcf7334f",
+    "bytes": 159966,
+    "from_cache": false,
+    "note": "tm Paraguay"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3300",
+    "status": 200,
+    "sha256": "f71b3c4f916b8d897b4981b1763ed383dfba830b715c6b568e2868f0bf805e0c",
+    "bytes": 164691,
+    "from_cache": false,
+    "note": "tm Portugal"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/11035",
+    "status": 200,
+    "sha256": "3dce79edc4d7a065350738367b3dd5dbccc37b14f4ed599236f3f93f407c1267",
+    "bytes": 154696,
+    "from_cache": false,
+    "note": "tm Qatar"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3807",
+    "status": 200,
+    "sha256": "fa4729c64d97c480fe5f6c7916557b8bcdec8b2726766f5f89b579f3b557a6e5",
+    "bytes": 153835,
+    "from_cache": false,
+    "note": "tm Saudi Arabia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3380",
+    "status": 200,
+    "sha256": "ce0e9a3a6a9bebc4b33936601374e79483440151e07f4167332812c065d188be",
+    "bytes": 173514,
+    "from_cache": false,
+    "note": "tm Scotland"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3499",
+    "status": 200,
+    "sha256": "2671f9a2bb7dd89b18ca9b7119dad132a8374498ed287eb47db8d3feca0f4274",
+    "bytes": 152802,
+    "from_cache": false,
+    "note": "tm Senegal"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3806",
+    "status": 200,
+    "sha256": "9cd08f7d73b1e74af151872ad99af9bfaf37cfaedcec88d7e8470b2acf0d7ab5",
+    "bytes": 151747,
+    "from_cache": false,
+    "note": "tm South Africa"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3457",
+    "status": 200,
+    "sha256": "94c76311b835d896d0e6ac25cb01a95021339507eea3ab0798bd2b47474b9f5a",
+    "bytes": 178640,
+    "from_cache": false,
+    "note": "tm South Korea"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3375",
+    "status": 200,
+    "sha256": "6b502777bbd99bb073a32e3cdf674d72fb93086263956e6939df0b1359f24f14",
+    "bytes": 164979,
+    "from_cache": false,
+    "note": "tm Spain"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3557",
+    "status": 200,
+    "sha256": "e71ec00b4f2bb35fc3c116c41b8a062b45c7213ad5095da8e81ae9c35495abe5",
+    "bytes": 167050,
+    "from_cache": false,
+    "note": "tm Sweden"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3384",
+    "status": 200,
+    "sha256": "a615ceb1ca9b71d2ca837d4dd60f5608683784995f508c35029e78f42813f678",
+    "bytes": 167981,
+    "from_cache": false,
+    "note": "tm Switzerland"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3670",
+    "status": 200,
+    "sha256": "976375400298bbb2c302623590344eda44394751bbf5a4248fc1fa1952491986",
+    "bytes": 156742,
+    "from_cache": false,
+    "note": "tm Tunisia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3381",
+    "status": 200,
+    "sha256": "6783fdb67946826f67e08a52203ca28802978d9d8c68bced6945f7a45d51cabe",
+    "bytes": 160691,
+    "from_cache": false,
+    "note": "tm Turkey"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3505",
+    "status": 200,
+    "sha256": "9428c175076c0e349183dee0409f73d9655d0d0b42626c59c41bff0088cab017",
+    "bytes": 164067,
+    "from_cache": false,
+    "note": "tm United States"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3449",
+    "status": 200,
+    "sha256": "1e7861b5112b3efa63cdb9e892218684295c8113d6fa05de4412c2a9a791c258",
+    "bytes": 170957,
+    "from_cache": false,
+    "note": "tm Uruguay"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/nationalteam/startseite/verein/3811",
+    "status": 200,
+    "sha256": "1f1c4e0c34acc0ab63f58d376672d78385080d68125f9bedb3623433f50d3108",
+    "bytes": 106756,
+    "from_cache": false,
+    "note": "tm Uzbekistan"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Ecuador",
+    "status": 200,
+    "sha256": "817e7a25ff0772ecbf0bb74e19b706aa3d3e910662a2cf9217a066f5d15b9ae3",
+    "bytes": 111792,
+    "from_cache": false,
+    "note": "id lookup Ecuador"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Iraq",
+    "status": 200,
+    "sha256": "89f008789effc17df584889098d500e67adad08cd09573fa691d41c005bf3f48",
+    "bytes": 116554,
+    "from_cache": false,
+    "note": "id lookup Iraq"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Jordan",
+    "status": 200,
+    "sha256": "0056b62575d4f121eb171a6f4344356d996f97e2cc0eb8e2f2e07b22312f4326",
+    "bytes": 149452,
+    "from_cache": false,
+    "note": "id lookup Jordan"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Haiti",
+    "status": 200,
+    "sha256": "b951ae281fb20ab49d97af74142dceef2833dc23811b29c271cb6f485def9932",
+    "bytes": 115344,
+    "from_cache": false,
+    "note": "id lookup Haiti"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Cape+Verde",
+    "status": 200,
+    "sha256": "cf347d8f660cba5f57843879392f5396d37ddbf5de757b93e3f7937828f975c0",
+    "bytes": 96499,
+    "from_cache": false,
+    "note": "id lookup Cape+Verde"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=South+Korea",
+    "status": 200,
+    "sha256": "1af520b8ec1cb1bedac7c9422b06c6ff04c76cba147e2ec1dbdedd7282568304",
+    "bytes": 103705,
+    "from_cache": false,
+    "note": "id lookup South+Korea"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Canada",
+    "status": 200,
+    "sha256": "df00167eff31c442c1ae4dd49494d6cb30454cc61f381fd1b5cb3156fb1dcc26",
+    "bytes": 119142,
+    "from_cache": false,
+    "note": "id lookup Canada"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Qatar",
+    "status": 200,
+    "sha256": "259b1161193912fbc4e6baa33d3dae730ca974de51506efa37198e217f7464e8",
+    "bytes": 106959,
+    "from_cache": false,
+    "note": "id lookup Qatar"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Uzbekistan",
+    "status": 200,
+    "sha256": "743ad001b91013f6c9775ba5530a699996710025713847620d319813ddb37b25",
+    "bytes": 104381,
+    "from_cache": false,
+    "note": "id lookup Uzbekistan"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3815",
+    "status": 200,
+    "sha256": "51e93cffca4bc82897ba3ff9a69cc66f122387505a4b99036baa7c4618678e2d",
+    "bytes": 150264,
+    "from_cache": false,
+    "note": "probe 3815"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3503",
+    "status": 200,
+    "sha256": "3091a9927044f6ea500cf6d82cbb270473a6e9e83888c22b3f23dcbe9daf4545",
+    "bytes": 153859,
+    "from_cache": false,
+    "note": "probe 3503"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3845",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe 3845"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/5630",
+    "status": 200,
+    "sha256": "aec8a470c6417263254b125e4408ec5e33a7f6713e87338d1e00f8d72b132cda",
+    "bytes": 104508,
+    "from_cache": false,
+    "note": "probe 5630"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/11201",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe 11201"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/5631",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe 5631"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/6630",
+    "status": 200,
+    "sha256": "3623a669317a8923d5e7b388fc136245e6f195553e14f3137aea142511f139a9",
+    "bytes": 198106,
+    "from_cache": false,
+    "note": "probe 6630"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/18741",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe 18741"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3457",
+    "status": 200,
+    "sha256": "4c386578165669c4b3fbc5561393382648e7bb8e229e55482b71efe02a31be71",
+    "bytes": 178086,
+    "from_cache": false,
+    "note": "probe 3457"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3589",
+    "status": 200,
+    "sha256": "d50b360a5b51b1c6823ac0cc35cb2b2cc89b89e6889b7383c14d0c2c12df6ee7",
+    "bytes": 159310,
+    "from_cache": false,
+    "note": "probe 3589"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/11035",
+    "status": 200,
+    "sha256": "eee2d0126a99a431b62151844e6a75610324408c82f9f133745a5f9ce6292732",
+    "bytes": 154044,
+    "from_cache": false,
+    "note": "probe 11035"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/5294",
+    "status": 200,
+    "sha256": "2e19729c7a3bbd4aa38e5bb7a09ecfddcb673b842d4dee030d107f9c98685568",
+    "bytes": 108515,
+    "from_cache": false,
+    "note": "probe 5294"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3811",
+    "status": 200,
+    "sha256": "12ca7398e22994e2aeaec542559e1c217e252893eb9a4e1a92cbeef022f2592d",
+    "bytes": 106378,
+    "from_cache": false,
+    "note": "probe 3811"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/fifa-weltrangliste/ewige/statistik",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "fifa rank list"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/fifa-world-ranking/wertungsuebersicht/statistik",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "nt list"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/weltmeisterschaft-2022/teilnehmer/pokalwettbewerb/WM22",
+    "status": 200,
+    "sha256": "a1f2148d84270204d3753519cf443b614823c1e503c5f050c680cc0226b2049e",
+    "bytes": 139677,
+    "from_cache": false,
+    "note": "nt list"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/asien-cup-2023/teilnehmer/pokalwettbewerb/AM23",
+    "status": 200,
+    "sha256": "44789690074d5ebf07a0a0b8fa77f678016e80d2a51c8b9717513ce0a0a0cbcb",
+    "bytes": 112603,
+    "from_cache": false,
+    "note": "asia"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/concacaf-gold-cup-2023/teilnehmer/pokalwettbewerb/CGC1",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "goldcup"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/afrika-cup-2023/teilnehmer/pokalwettbewerb/AFR1",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "afcon"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/afrika-cup-2023/teilnehmer/pokalwettbewerb/AC23",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "afcon23"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/gold-cup-2023/teilnehmer/pokalwettbewerb/GLDC",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "goldcup23"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/concacaf-gold-cup/teilnehmer/pokalwettbewerb/CGCP",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "goldcupP"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/5821",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe2 5821"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/8693",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe2 8693"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3993",
+    "status": 200,
+    "sha256": "81bef7534965863e3115b642f073630697c40b059aa4ec44a4b6b3d3e591ac4e",
+    "bytes": 186077,
+    "from_cache": false,
+    "note": "probe2 3993"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/19913",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe2 19913"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3782",
+    "status": 200,
+    "sha256": "c34f19525de7bcff383b2c295381984a9ca3412935e9510f5b27f020deb5d34b",
+    "bytes": 97990,
+    "from_cache": false,
+    "note": "probe2 3782"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3998",
+    "status": 200,
+    "sha256": "862baa23c6792fd9619f303c8b59414515607f298f80d9c27f5c003f03f17663",
+    "bytes": 176586,
+    "from_cache": false,
+    "note": "probe2 3998"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/8772",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe2 8772"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3829",
+    "status": 200,
+    "sha256": "09464a1563144fd6906af5569c7471b778044f29d2b2f1e193edf2edea3907c3",
+    "bytes": 188351,
+    "from_cache": false,
+    "note": "probe2 3829"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/8769",
+    "status": 200,
+    "sha256": "a43ba88e0b0c07c0bffae8d4e6fe285991d9fb321e849d08415fa9374de15bcf",
+    "bytes": 101186,
+    "from_cache": false,
+    "note": "probe2 8769"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3995",
+    "status": 404,
+    "from_cache": false,
+    "warning": "HTTP 404; no cache",
+    "note": "probe2 3995"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/5972",
+    "status": 200,
+    "sha256": "e0108c7934723f59174c7959b9b4c380ab19c55215c3d35b505d7fe6ef28b7c2",
+    "bytes": 182552,
+    "from_cache": false,
+    "note": "probe2 5972"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/x/startseite/verein/3563",
+    "status": 200,
+    "sha256": "1eb7a542a06b5e5c44855d57202089b7c9e57ba6ba50d020da5f47ff350b11a2",
+    "bytes": 146874,
+    "from_cache": false,
+    "note": "probe2 3563"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Kap Verde",
+    "status": 200,
+    "sha256": "bbad8931110c677603c785c3b78c00b98e4a5525406ef49f2dfc6f94da1b154a",
+    "bytes": 96456,
+    "from_cache": false,
+    "note": "search Kap Verde"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Curacao",
+    "status": 200,
+    "sha256": "d715221cf385a77365ac41de646d5e343b0af724be0c33017b2905a5c677578e",
+    "bytes": 92039,
+    "from_cache": false,
+    "note": "search Curacao"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Panama",
+    "status": 200,
+    "sha256": "c41663f53254aa8a94a7d29eb8520a5b59879768808aed3b6868c9e63686c515",
+    "bytes": 112166,
+    "from_cache": false,
+    "note": "search Panama"
+  },
+  {
+    "source": "transfermarkt",
+    "url": "https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query=Neuseeland",
+    "status": 200,
+    "sha256": "c0cbedbda631b635204668bdd59c3818b7b17be4b5956b16b0c165a137a293df",
+    "bytes": 101258,
+    "from_cache": false,
+    "note": "search Neuseeland"
+  }
+]

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data: keep manifest + small fixtures, ignore bulky caches/derived
+data/raw/**
+!data/raw/manifest.json
+!data/raw/**/*.fixture.json
+!data/raw/fixtures/
+data/interim/**
+data/processed/*.parquet
+data/processed/*.csv
+
+# Model artifacts
+*.joblib
+*.pkl
+
+# Reports: keep markdown/csv/figures, ignore scratch
+reports/rounds/*.tmp.json
+
+# OS
+Thumbs.db
+.DS_Store
