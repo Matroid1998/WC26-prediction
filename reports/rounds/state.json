@@ -1,0 +1,22 @@
+{
+  "last_completed_round": 1,
+  "rounds_done": [
+    1
+  ],
+  "best_round": 1,
+  "best_mean_rps": 0.21407,
+  "best_config": {
+    "model": "dixon_coles",
+    "shrink_n0": 12.0,
+    "xi": 0.3,
+    "gbm": false
+  },
+  "history": [
+    {
+      "round": 1,
+      "mean_rps": 0.21407,
+      "log_loss": 1.03874,
+      "top1": "Argentina"
+    }
+  ]
+}

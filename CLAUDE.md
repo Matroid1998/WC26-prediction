@@ -9,7 +9,8 @@ proposes new parameters and insights. They iterate over rounds; artifacts live i
 `reports/rounds/`.
 
 ## Non-negotiable constraints
-- **Python = the `py` launcher** (3.14). Use `py -m src.<module>`, `py -m pip`. NOT `python`.
+- **Python = the `py` launcher.** On this Linux box `py` is a shim (`~/.local/bin/py`) →
+  the project venv `.venv` (Python 3.13). Use `py -m src.<module>`, `py -m pip`. NOT bare `python`/`python3`.
 - **Data window: 1998-01-01 onward only.** Filter at the crawl/source layer.
 - **No betting/bookmaker odds** anywhere (not a feature, not a benchmark).
 - **All HTTP through `src/common/http.py`** (cached, polite, resilient). Never raw `requests` in crawlers.

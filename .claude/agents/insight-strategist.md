@@ -8,7 +8,7 @@ description: >
   narrative. Does NOT write pipeline code. Use to review a round and decide the next
   experiments.
 tools: Read, Glob, Grep, Bash, WebSearch, WebFetch
-model: opus
+model: fable
 ---
 
 # Role: Insight Strategist / Domain Expert (Agent 2)

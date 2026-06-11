@@ -1,0 +1,161 @@
+{
+  "round": 1,
+  "agent": "insight-strategist",
+  "timestamp": "2026-06-11T04:47:45.236960+00:00",
+  "review": {
+    "face_validity_ok": true,
+    "leakage_flags": [
+      "No hard leakage found. min_valid_asof gating of 2026 enrichment (market value, coaches, UCL finalists) out of 2018/2022 snapshots is correct discipline — but it means those features' ridge weights are fit purely cross-sectionally on the 2026 snapshot and are NEVER validated by the backtest gate. They are unaudited free parameters, not leakage. Fix by crawling historical analogs (see p-1-01, p-1-03).",
+      "ucl_finalists_2024_25 is near-degenerate: 95 player-rows from only 4 clubs (Real Madrid, Dortmund, PSG, Inter) means the feature is basically 'is your federation France/Germany/Switzerland-adjacent'. Its fitted effect is ~0 (fig_feature_effects), so harmless now, but replace it with the CL-deep-clubs count (p-1-04) before it gets weight.",
+      "Sign instability in the strength prior: form_ppg_10 has the largest NEGATIVE net effect while gf_rate_10 is positive — a collinearity artifact (fig_feature_corr shows elo/form/gf/ga block-correlated). Not leakage, but it means individual feature attributions are currently uninterpretable (see m-1-06)."
+    ],
+    "calibration_note": "Backtest calibration (n=128 matches x 3 outcomes) is decent but mildly UNDERCONFIDENT on favorites: empirical frequency sits above predicted in the 0.35-0.57 bins (e.g. ~0.65 realized at ~0.57 predicted). Holdout log-loss 0.863 vs backtest 0.989/1.039 — WC matches are intrinsically harder (neutral venue, KO draws), but a small sharpening (temperature<1) tuned on competitive-tournament holdout matches, not on the 128 WC matches themselves, is worth one experiment (m-1-03).",
+    "notes": "Top-5 (Argentina .146, Spain .115, Brazil .077, England .061, France .054) passes the sniff test — the right powers cluster on top. Concerns, in order: (1) France 5.4% / Germany 3.1% (#12) / Netherlands 2.6% (#13) are all well below public consensus; common cause is the aggressive xi=0.30/yr time decay making the model a recent-form machine. (2) Colombia #7 (4.7%) above Portugal and Japan #10 (4.2%) above Germany smell like unadjusted-for-opponent form: CONMEBOL qualifying dominance and AFC qualifying romps inflate form_ppg_10, which ignores opponent strength (p-1-06). (3) Host lift is visible and directionally sane — Mexico #8 (4.6%), Canada #11 (3.2%) — but USA #17 (1.7%), below Iran and tied with Australia, is implausibly low for a host even given their weak 2024-25; check that simulate.py grants hosts the home gamma in their own-country venues, and consider tuning host advantage on the 2018 (Russia) / 2022 (Qatar) backtests where hosts overperformed (m-1-05). (4) The clearest empirical failure mode in the backtest: Brazil was the runaway modal champion BOTH times (23.9% in 2018, 29.2% in 2022) and exited at QF both times, while actual champions ranked #5 (France, p=.0499) and #2 (Argentina, p=.166). Friendly/qualifier-built Elo systematically overrates Brazil-style teams at tournaments; WC-pedigree and SoS-adjusted form features (p-1-02, p-1-06) plus xi retuning attack exactly this. Mean RPS 0.21407 is a credible baseline (public models landed ~0.205-0.215 on these editions), so the gate is meaningful. Transfermarkt coverage 35/48 with 13 imputed is a quality issue worth one retry pass with better ID mapping."
+  },
+  "prior_proposal_verdicts": [],
+  "proposals": [
+    {
+      "id": "p-1-01",
+      "name": "Historical squad market value (log) for 2018/2022 snapshots — make the strongest enrichment feature backtest-validated",
+      "rationale": "Squad market value is one of the best-documented single predictors of WC success (it beat most rating systems in 2014/2018 academic comparisons). Right now it only exists for 2026, so its weight is fit cross-sectionally and never gated. Transfermarkt national-team pages accept saison_id, so the SAME crawler can pull June-2018 and Nov-2022 era squad values; the feature then enters the 2018/2022 snapshots and the backtest can actually adjudicate its weight. Use log1p(value) — the raw EURm scale is wildly skewed (France ~1080m vs Panama ~10m in 2018).",
+      "source": "https://www.transfermarkt.com/nationalteam/startseite/verein/{tm_id}/saison_id/{2017|2022} (same _BASE as src/crawl/fetch_transfermarkt.py + saison_id suffix; pattern confirmed live via transfermarkt.us/deutschland/startseite/verein/3262/saison_id/2018; my WebFetch is blocked on transfermarkt.com but the project crawler demonstrably reaches it — 40+ cached HTML files in data/raw/transfermarkt/)",
+      "fetch_hint": "extend fetch_transfermarkt.py: same TM_TEAM_IDS, add saison_id param per backtest year; same _MV_RE parsing; write squad_values_2018.json / squad_values_2022.json; registry builder picks file by ctx.as_of and drops min_valid_asof gating for this feature",
+      "feature_spec": "log_market_value = log1p(market_value_eur_m), valid for as_of in {2018-06-13, 2022-11-19, 2026-06-06}; keep *_was_imputed flag; impute missing with confed-median",
+      "expected_effect": "positive on strength; expected mean_rps improvement 0.001-0.003 once the ridge can learn a validated weight; should also pull 2018-backtest France up from #5",
+      "leakage_check": "yes — TM season pages reflect valuations recorded during that season (pre-tournament); engineer should spot-check 2-3 teams against published 2018 figures (e.g. France ~1.08bn) to confirm the page is era-correct, and set the snapshot's min_valid_asof per-file rather than globally",
+      "priority": "high",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-02",
+      "name": "World Cup pedigree: shrunk WC-finals PPG + deep-run count since 1998 (derive, zero crawl)",
+      "rationale": "Knockout-tournament football is a distinct regime from qualifiers/friendlies; the backtest's twin Brazil failures (modal champion both editions, QF exits both times, actual champs ranked #5/#2) show Elo alone misses it. Teams like France/Germany/Argentina persistently outperform friendly-era ratings at WCs. 448 WC-finals matches since 1998 (exactly 7 editions) are already in results_raw.parquet (tournament == 'FIFA World Cup').",
+      "source": "derive from data/interim/results_raw.parquet (column tournament == 'FIFA World Cup'; 448 rows verified)",
+      "fetch_hint": "derive",
+      "feature_spec": "wc_ppg_shrunk = (sum_wc_points + 1.3*n0)/(n_wc_matches + n0) with n0=8 (shrinks no-history teams to ~1.3 ppg); wc_matches_since98 = count; wc_deep_runs = number of editions before as_of in which the team played >=5 matches (proxy for QF+). All computed strictly on matches with date < as_of.",
+      "expected_effect": "positive; should differentially lift France/Germany/Argentina-type teams in backtests; target mean_rps -0.001 to -0.002 and better champion-rank of actual",
+      "leakage_check": "yes — pure aggregation over results before as_of; the existing Context already enforces results.date.max() < as_of",
+      "priority": "high",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-03",
+      "name": "Squad experience and age-curve from Wikipedia WC squads pages (caps of the spine, peak-age share) — backtestable for 2018/2022",
+      "rationale": "Big-tournament experience of the spine is a repeatable predictor: high-caps cores progress further; squads with most minutes in the 24-29 age window are at peak. Argentina's TM avg age 29.1 (oldest contender) vs Spain's young core is exactly the kind of differential the current model cannot see. Wikipedia squads pages exist for 2018, 2022 AND 2026 with identical table structure (No., Pos., Player, DOB/age, Caps, Goals, Club), so one parser yields all three snapshots and the backtest validates the weights.",
+      "source": "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_squads (verified live 2026-06-11: per-player Caps/Goals/DOB/Club columns; 12+ teams posted, more arriving daily — crawl late in round and degrade gracefully); historical: https://en.wikipedia.org/wiki/2018_FIFA_World_Cup_squads , https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_squads",
+      "fetch_hint": "bs4 on the wikitable plainrowheaders tables (or wikipedia_api wikitext); one module fetch_wc_squads.py parameterized by year; write squads_{year}.json with player rows",
+      "feature_spec": "squad_caps_top11 = mean caps of the 11 most-capped players; squad_total_caps = sum; pct_peak_age = share of squad with 24 <= age_at_tournament <= 29; (optional) captain_caps. NaN + imputed flag for teams whose squad page is not yet posted.",
+      "expected_effect": "squad_caps_top11 positive (experience), pct_peak_age positive; jointly expect small-but-validated mean_rps gain ~0.001; will likely shade Argentina down and Spain/England up in 2026",
+      "leakage_check": "yes for 2018/2022 (squads frozen pre-tournament, pages stable); for 2026 the page lists pre-tournament announced squads — crawl date < first match; set min_valid_asof per snapshot year",
+      "priority": "high",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-04",
+      "name": "Players at UCL-quarterfinal clubs (replaces near-degenerate ucl_finalists_2024_25)",
+      "rationale": "Count of squad players at clubs that reached the UCL quarter-finals in the season ending just before the tournament measures exposure to elite-intensity knockout football across ~8 clubs instead of 2 finalists — far better spread than the current 95-row, 4-club feature. Combine with p-1-03's per-player Club column: no extra per-player crawling.",
+      "source": "https://en.wikipedia.org/wiki/2024%E2%80%9325_UEFA_Champions_League and https://en.wikipedia.org/wiki/2025%E2%80%9326_UEFA_Champions_League (knockout-phase sections; 2024-25 verified live: finalists PSG/Inter, QF including Arsenal/Real Madrid); historical: 2017-18 and 2021-22 season pages for backtest snapshots",
+      "fetch_hint": "bs4: scrape the 8 QF club names from the season page; join against squads_{year}.json club column (p-1-03); fuzzy club-name canonicalization needed (e.g. 'Internazionale' vs 'Inter Milan')",
+      "feature_spec": "n_players_ucl_qf = count of squad players whose club is in the UCL QF set of the season ending in tournament year; disable ucl_finalists_2024_25 when this lands",
+      "expected_effect": "positive, larger and better-conditioned than the finals-only count; expect it to absorb part of market value's weight; backtestable so the gate decides",
+      "leakage_check": "yes — UCL QF concluded by April of tournament year, strictly before as_of (2018-06-13 / 2022-11-19 / 2026-06-06); club rosters as listed in pre-tournament squad pages",
+      "priority": "high",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-06",
+      "name": "Opponent-Elo-adjusted form (SoS-corrected last-10) — fixes confederation form inflation",
+      "rationale": "form_ppg_10 treats 3 points vs Myanmar like 3 points vs France. Japan (#10, 4.2%) and Colombia (#7, 4.7%) ride qualifying romps; Germany (#12) is punished for playing only strong opponents in Nations League A. Replace raw points with points-above-Elo-expectation so form measures over/under-performance, not schedule softness.",
+      "source": "derive from data/interim/elo_matches.parquet (pre-match Elo per side already computed by elo_engine)",
+      "fetch_hint": "derive",
+      "feature_spec": "form_vs_elo_10 = mean over last 10 matches of (points_actual - expected_points) where expected_points = 3*p_win_elo + 1*p_draw_elo from the standard Elo logistic with the engine's own home/neutral adjustment; keep form_ppg_10 but consider disabling form_ppg_comp_10 (collinear)",
+      "expected_effect": "negative for AFC/CONMEBOL qualifier-flattened teams (Japan down ~1pt of p_win, Colombia down), positive for Nations-League-A teams (Germany, Netherlands up); main payoff is cross-confederation calibration in backtests",
+      "leakage_check": "yes — uses only pre-match Elo and results strictly before as_of; pre-match Elo is itself computed online so no within-feature leakage",
+      "priority": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-05",
+      "name": "Penalty-shootout skill prior used in simulator KO resolution (derive, zero crawl)",
+      "rationale": "~25-30% of WC knockout games reach penalties, and the simulator currently flips a fair coin. Shootout ability has measurable persistence (Argentina 8 career shootout wins since 1998 incl. 2 in their 2022 title run; England's historical futility flipped only recently; Croatia's 2018/2022 runs were shootout-built). results_raw already has shootout_winner for 446 shootouts since 1998.",
+      "source": "derive from data/interim/results_raw.parquet (shootout_winner column, 446 events verified)",
+      "fetch_hint": "derive",
+      "feature_spec": "shootout_rate_shrunk = (shootout_wins + 5)/(shootout_n + 10) per team before as_of (beta(5,5) prior -> 0.5 for no history); in simulate.py, when a KO match draws after ET, resolve via p = s_A/(s_A + s_B) instead of 0.5",
+      "expected_effect": "no effect on match-model RPS; on title probs, shootout-strong sides (Argentina, Croatia, Morocco) gain ~0.3-0.8pt p_win; improves realism of champion-rank in backtests (Argentina 2022 won two shootouts)",
+      "leakage_check": "yes — counts only shootouts dated strictly before as_of",
+      "priority": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-07",
+      "name": "2026 venue burden: group-stage travel km + Mexico-City/Guadalajara altitude exposure with acclimatization offset",
+      "rationale": "2026 is the most logistically extreme WC ever: 3 countries, 16 venues, and Estadio Azteca at 2,240m (Guadalajara 1,566m). Altitude costs non-acclimatized teams measurable output (documented in CONMEBOL qualifying: visiting xG drops at altitude); travel fatigue compounds across a 6-7 game run. Mexico (acclimatized) plays its group at Azteca/Guadalajara — part of why their host edge may be UNDERstated rather than overstated.",
+      "source": "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_Group_A ... _Group_L (verified live: per-match date, kickoff time, stadium, city — e.g. 'June 11 2026, Mexico vs South Africa, Estadio Azteca, Mexico City'); static venue lat/lon+altitude table hardcoded (16 venues)",
+      "fetch_hint": "bs4 over the 12 group pages; build data/interim/wc2026_match_venues.json keyed by match number; haversine for travel; altitude from a hardcoded dict",
+      "feature_spec": "group_travel_km = summed haversine distance between consecutive group-stage venues per team; n_high_altitude = group matches at >=1500m; altitude_acclimatized = 1 if team is MEX or CONMEBOL-with-altitude-home (ECU, COL) or squad majority Liga MX. Apply as a match-level lambda multiplier in simulate.py only (attack *0.97 for non-acclimatized at >=1500m), NOT as a team strength feature.",
+      "expected_effect": "small: Mexico +0.3-0.6pt p_win, altitude-naive group opponents shaded down; travel km effect near-zero in groups but matters for KO-path realism",
+      "leakage_check": "yes — schedule is fixed pre-tournament; venues are static facts. NOT backtestable (2018/2022 were compact hosts), so cap the multiplier at a literature-justified prior rather than fitting it",
+      "priority": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-08",
+      "name": "Coach depth: best tournament finish as a coach (ordinal) + national-team tenure years",
+      "rationale": "The binary coach_wc_experience already shows a positive effect; resolution upgrade should sharpen it. Tournament-proven, long-tenured coaches (Scaloni 7+ yrs, Deschamps-era France) carry real KO-stage value; new-hire coaches underperform. Both are parseable from the coach wiki pages fetch_coaches.py already retrieves, and 2018/2022 managers are listed on the historical WC squads pages (p-1-03), making it backtestable.",
+      "source": "Wikipedia coach articles via existing fetch_coaches.py infrastructure + manager rows on https://en.wikipedia.org/wiki/2018_FIFA_World_Cup_squads / 2022_FIFA_World_Cup_squads",
+      "fetch_hint": "wikipedia_api/bs4: from coach article infobox + 'Manager' line in squads pages; map best WC/continental finish as coach to ordinal 0-5; tenure = as_of_year - appointment_year",
+      "feature_spec": "coach_best_finish_ord in {0:none,1:group,2:R16,3:QF,4:SF/final,5:title}; coach_tenure_years = min(years in charge, 8); supersedes coach_major_experience (currently negative-signed, likely noise)",
+      "expected_effect": "positive, small (the binary already moves ~0.02 SD); tenure expected positive and may matter more than pedigree",
+      "leakage_check": "yes — both facts are pre-tournament public record; for backtests use the manager-of-record at that tournament from the squads page, finishes only from tournaments before as_of",
+      "priority": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "p-1-09",
+      "name": "Market-value concentration: top-3 player share of squad value (star-dependency vs depth)",
+      "rationale": "Seven-game tournaments punish top-heavy squads (one injury/suspension or one well-marked star) and reward depth. Two squads with equal total value can have very different title equity. The cached Transfermarkt team pages in data/raw/transfermarkt/ already contain the squad table with per-player values — likely zero new HTTP needed for 2026; historical kader pages with saison_id extend it to backtests if cheap.",
+      "source": "derive from cached HTML in data/raw/transfermarkt/ (per-player value rows on the startseite squad table); fallback https://www.transfermarkt.com/nationalteam/kader/verein/{tm_id}/saison_id/{year}/plus/1 via existing crawler",
+      "fetch_hint": "bs4 over cached startseite HTML first; only fetch kader pages for teams whose cached page lacks the table",
+      "feature_spec": "mv_top3_share = sum(top 3 player values)/sum(all player values); only meaningful when market_value not imputed — emit NaN otherwise",
+      "expected_effect": "negative coefficient expected (concentration = fragility), magnitude uncertain; treat as exploratory — keep only if backtest mean_rps does not degrade",
+      "leakage_check": "yes — current pre-tournament valuations for 2026; historical saison_id pages for 2018/2022 if pursued",
+      "priority": "low",
+      "status": "proposed"
+    }
+  ],
+  "model_change_proposals": [
+    {
+      "name": "Enable the GBM blend (w=0.35), gated on backtest",
+      "rationale": "Already implemented and OFF despite dominating on holdout: blend RPS 0.16583 vs DC 0.16784, log-loss 0.85657 vs 0.86298, accuracy 0.605 vs 0.599. Turn it on, re-run the 2018/2022 gate, keep iff mean_rps does not worsen by >0.001. Also try w in {0.25, 0.35, 0.45} while you're there — one extra run each.",
+      "priority": "high"
+    },
+    {
+      "name": "Grid-tune xi_per_year and shrink_n0 jointly on backtest mean_rps",
+      "rationale": "Both were set a priori (xi=0.30/yr, n0=12). xi=0.30 makes a 5-year-old match worth e^-1.5=22% — the model is a recency machine, the proximate cause of France 5.4%/Germany 3.1%/Netherlands 2.6%. Grid xi in {0.10,0.15,0.20,0.30,0.40} x n0 in {6,12,20,32} (20 cells, backtest-only runs are fast). I expect the optimum near xi=0.15-0.20, which will lift the suppressed European powers.",
+      "priority": "high"
+    },
+    {
+      "name": "Host-advantage handling in the simulator: verify + tune a host_gamma_fraction",
+      "rationale": "USA at #17 (1.7%), below Iran, is implausible for a host. First verify hosts actually receive the home term in their own-country venues in simulate.py; then tune host_gamma_fraction in {0.5, 0.75, 1.0} of gamma=0.2559 on the 2018 (Russia overperformed) and 2022 (Qatar host, lost all 3) backtests. With venue data from p-1-07, give Mexico the term only at Mexican venues, USA at US venues, etc.",
+      "priority": "high"
+    },
+    {
+      "name": "Tournament sharpening temperature tuned OUT-of-sample (not on the 128 WC matches)",
+      "rationale": "Backtest calibration shows mild underconfidence on favorites (empirical 0.65 at predicted 0.57). Fit a single temperature tau on held-out competitive tournament matches (Euro/Copa/AFCON/Asian Cup KOs in the holdout window) and apply to WC predictions; verify on 2018/2022 RPS. Do NOT fit tau on the backtest matches themselves — 128 matches will overfit.",
+      "priority": "medium"
+    },
+    {
+      "name": "Stabilize the strength prior: orthogonalize form features or raise ridge alpha",
+      "rationale": "form_ppg_10 carries the largest negative net effect while gf_rate_10 is positive — pure collinearity churn (see fig_feature_corr block structure). Either residualize form features against elo before the ridge, or raise alpha until signs stabilize, or drop form_ppg_comp_10 (near-duplicate). Matters more as Agent-2 features pile in: unstable attribution will mask whether new features help.",
+      "priority": "medium"
+    },
+    {
+      "name": "Use shootout-skill in KO resolution (pairs with p-1-05)",
+      "rationale": "Replace the implicit 50/50 shootout coin with the shrunk shootout rate. Zero cost to match metrics, better title-probability realism.",
+      "priority": "medium"
+    }
+  ],
+  "insights_markdown": "## Round 1 read\n\n**The headline.** Argentina (14.6%) over Spain (11.5%) over Brazil (7.7%) is a defensible podium, and the backtest gate (mean RPS 0.21407; public models landed ~0.205-0.215 on 2018/2022) says the baseline is honest. But the shape of the distribution is recency-distorted: xi=0.30/yr time decay means the model barely remembers 2021. France at 5.4% (#5), Germany at 3.1% (#12) and Netherlands at 2.6% (#13) are all below any sane consensus, while Colombia (#7) and Japan (#10) ride qualifying-schedule inflation that raw form_ppg_10 cannot see.\n\n**The most important empirical fact from the backtest:** the model made Brazil the runaway modal champion in BOTH 2018 (23.9%) and 2022 (29.2%); Brazil exited at the QF both times while the actual champions sat #5 (France, 5.0%) and #2 (Argentina, 16.6%). That is a systematic signature — Elo built on qualifiers and friendlies overrates teams that farm weak schedules and under-prices tournament-regime quality. Three proposals attack it directly: WC-pedigree PPG (p-1-02), SoS-adjusted form (p-1-06), and backtest-validated market value (p-1-01).\n\n**The validation gap.** All five enrichment features (market value, age, coach flags, UCL finalists) exist only for 2026, so their weights are fit cross-sectionally and the 2018/2022 gate cannot audit them. This round's top priority is closing that gap: Transfermarkt saison_id pages and Wikipedia 2018/2022 squads pages give the SAME features historically. Until then, treat the fitted enrichment weights as decorative.\n\n**Hosts.** Mexico #8 (4.6%) and Canada #11 (3.2%) look right; USA #17 (1.7%, below Iran) does not — verify the simulator actually applies the home term to hosts and tune its size on the Russia/Qatar editions. Mexico may actually be UNDER-rated here: they play their group at Azteca (2,240m) and Guadalajara, and altitude punishes naive visitors (p-1-07).\n\n**What is fragile.** (1) Strength-prior attribution is collinearity-churned (form_ppg_10 sign-flipped) — stabilize before adding features or we cannot read what helps. (2) The GBM blend is a free, already-implemented RPS gain (0.16583 vs 0.16784) sitting disabled. (3) 13/48 imputed market values degrade the one enrichment feature with real literature support.\n\n**Next round target:** enable blend + xi/n0 grid + p-1-01/02/03. I expect France and Germany to roughly double their p_win, Argentina to shed 2-3 points (oldest contender squad, avg age 29.1 — once pct_peak_age lands), and Spain to close to within ~1 point of the top. My analyst's prior: Spain ends this project as the modal pick; the model's current pick is Argentina and the gap (3.1pts) is real but built on the most decay-sensitive part of the signal.",
+  "predicted_winner": "Argentina",
+  "stop_recommendation": false
+}

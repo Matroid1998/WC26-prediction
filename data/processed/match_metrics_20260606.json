@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-06-06",
+  "n_train": 24690,
+  "n_holdout": 2123,
+  "dixon_coles_holdout": {
+    "rps": 0.16811,
+    "log_loss": 0.86357,
+    "brier": 0.5059,
+    "accuracy": 0.59868,
+    "n": 2123
+  },
+  "gbm_holdout": {
+    "rps": 0.16725,
+    "log_loss": 0.86361,
+    "brier": 0.50682,
+    "accuracy": 0.60575,
+    "n": 2123
+  },
+  "blend_holdout": {
+    "rps": 0.1654,
+    "log_loss": 0.85552,
+    "brier": 0.50091,
+    "accuracy": 0.60669,
+    "n": 2123
+  },
+  "params": {
+    "xi_per_year": 0.1,
+    "friendly_weight": 0.6,
+    "alpha_l2": 0.0005,
+    "mu": 0.2313,
+    "home_advantage_gamma": 0.2793,
+    "rho": -0.0375,
+    "shrink_n0": 32.0,
+    "n_teams": 322,
+    "gbm_enabled": true,
+    "gbm_blend_w": 0.45
+  }
+}

@@ -22,6 +22,34 @@ OUT_PATH = config.INTERIM / "squad_values.json"
 FIXTURE_PATH = config.RAW / "fixtures" / "wc2026_groups.json"
 
 _BASE = "https://www.transfermarkt.com/nationalteam/startseite/verein/{id}"
+_KADER = "https://www.transfermarkt.com/nationalteam/kader/verein/{id}/saison_id/{season}/plus/1"
+
+# Historical snapshots (p-1-01): WC year -> (TM saison_id, fixture file).
+# Leakage policy: TM kader pages for saison_id S show valuations recorded
+# DURING season S (verified: France saison 2017 shows 2017/18-era values, e.g.
+# Lloris EUR24m vs ~EUR1m today). For the Nov-2022 World Cup we therefore use
+# saison_id 2021 (season ending June 2022) — saison 2022 (=2022/23) values can
+# include post-WC updates, which would leak tournament outcomes.
+HIST_SEASONS = {
+    2018: (2017, config.RAW / "fixtures" / "wc2018_groups.json"),
+    2022: (2021, config.RAW / "fixtures" / "wc2022_groups.json"),
+}
+TOP_N_PLAYERS = 26   # season pools list 35-55 players; sum the top-26 values
+                     # to approximate a tournament-squad value consistently
+
+_PLAYER_VAL_RE = re.compile(
+    r'class="rechts hauptlink"[^>]*>\s*(?:<a[^>]*>)?\s*€([\d.,]+)([a-z]*)',
+    re.IGNORECASE | re.DOTALL,
+)
+_TITLE_RE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+
+# TM page titles that legitimately differ from canonical names
+_TITLE_ALIASES = {"Turkey": "turkiye", "DR Congo": "congo"}
+
+
+def _title_ok(team: str, title: str) -> bool:
+    t = title.lower()
+    return team.split()[0].lower() in t or _TITLE_ALIASES.get(team, "\x00") in t
 
 _MV_RE = re.compile(
     r"data-header__market-value-wrapper[^>]*>.*?<span[^>]*>\s*€\s*</span>"
@@ -65,7 +93,67 @@ def _empty(reason: str) -> dict:
             "was_imputed": True, "note": reason}
 
 
+def _hist_squad_value(team: str, tid: int, season: int, offline: bool) -> dict:
+    """Top-26 sum of per-player era values from the saison_id kader page."""
+    url = _KADER.format(id=tid, season=season)
+    try:
+        r = http_fetch(url, source="transfermarkt", offline=offline, suffix=".html",
+                       note=f"tm kader {team} s{season}")
+        html = r.text or ""
+    except Exception as exc:
+        return _empty(f"fetch error {exc!r}")
+    if not html or r.status not in (200, -1):
+        return _empty(f"http {r.status}")
+    # guard against wrong verein ids resolving to club pages (e.g. old Panama id)
+    title_m = _TITLE_RE.search(html)
+    title = (title_m.group(1) if title_m else "").strip()
+    if not _title_ok(team, title):
+        return _empty(f"id/title mismatch: {title[:60]!r}")
+    mult = {"m": 1.0, "k": 0.001, "bn": 1000.0, "": 1.0}
+    vals = sorted(
+        (float(v.replace(",", "")) * mult.get(s.lower(), 1.0)
+         for v, s in _PLAYER_VAL_RE.findall(html)),
+        reverse=True)
+    if not vals:
+        return _empty("no per-player values on kader page")
+    return {
+        "market_value_eur_m": round(sum(vals[:TOP_N_PLAYERS]), 2),
+        "n_players_valued": len(vals), "tm_id": tid, "saison_id": season,
+        "was_imputed": False, "note": f"top{TOP_N_PLAYERS} of {len(vals)} era values",
+    }
+
+
+def fetch_historical(year: int, offline: bool = False) -> dict:
+    """Era-correct squad values for a backtest WC year -> squad_values_<year>.json."""
+    season, fixture_path = HIST_SEASONS[year]
+    fixture = read_json(fixture_path)
+    teams = sorted({canonical(t) for g in fixture["groups"].values() for t in g})
+    out: dict[str, dict] = {}
+    resolved = 0
+    for team in teams:
+        tid = TM_TEAM_IDS.get(team)
+        if tid is None:
+            out[team] = _empty("no transfermarkt id")
+            continue
+        rec = _hist_squad_value(team, tid, season, offline)
+        if rec.get("market_value_eur_m") is not None:
+            resolved += 1
+        out[team] = rec
+    path = config.INTERIM / f"squad_values_{year}.json"
+    write_json(out, path)
+    print(f"[fetch_transfermarkt] wrote {path} ({resolved}/{len(teams)} resolved, "
+          f"saison_id={season})")
+    return out
+
+
 def fetch(as_of: str | None = None, offline: bool = False) -> dict:
+    # historical backtest snapshots first (best-effort, never hard-fail)
+    for year in HIST_SEASONS:
+        try:
+            fetch_historical(year, offline=offline)
+        except Exception as exc:
+            print(f"[fetch_transfermarkt] historical {year} failed ({exc!r}) — "
+                  f"backtest snapshot will impute")
     teams = _teams_2026()
     out: dict[str, dict] = {}
     resolved = 0
@@ -84,6 +172,12 @@ def fetch(as_of: str | None = None, offline: bool = False) -> dict:
             continue
         if not html or r.status not in (200, -1):
             out[team] = _empty(f"http {r.status}")
+            continue
+        # guard against wrong verein ids resolving to unrelated club pages
+        title_m = _TITLE_RE.search(html)
+        title = (title_m.group(1) if title_m else "").strip()
+        if not _title_ok(team, title):
+            out[team] = _empty(f"id/title mismatch: {title[:60]!r}")
             continue
         mv = _parse_market_value_m(html)
         age_m = _AGE_RE.search(html)

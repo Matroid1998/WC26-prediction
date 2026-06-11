@@ -1,0 +1,163 @@
+{
+  "round": 2,
+  "agent": "data-engineer",
+  "timestamp": "2026-06-11T12:00:00+00:00",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "p-1-01: historical squad market values via Transfermarkt saison_id kader pages (top-26 per-player era values; saison 2017 for WC2018, saison 2021 for WC2022 to avoid post-WC valuation leakage) -> squad_values_2018/2022.json, 32/32 resolved both years",
+      "files": ["src/crawl/fetch_transfermarkt.py"]
+    },
+    {
+      "type": "fix",
+      "name": "Transfermarkt id audit: title-guard exposed 17 wrong/missing verein ids from round 1 (Panama->Vaxjo BK, Norway->Romania, Bosnia->Czechia page, S.Korea/Peru/Canada/Qatar/Ecuador/Paraguay/Czechia/Uzbekistan/NZ/Curacao/DR Congo/Cape Verde/Haiti/Iraq/Jordan). All fixed + alias-aware title validation; CURRENT coverage now 48/48 (was 35/48 with several silently WRONG values, e.g. Norway had Romania's MV)",
+      "files": ["src/crawl/_transfermarkt_ids.py", "src/crawl/fetch_transfermarkt.py"]
+    },
+    {
+      "type": "crawler",
+      "name": "p-1-03/p-1-04 source: Wikipedia {year}_FIFA_World_Cup_squads parser (nat fs g player templates: caps/goals/DOB/club per player) for 2018+2022+2026 -> squads_{year}.json (32/32, 32/32, 48/48 teams; 2814 player rows)",
+      "files": ["src/crawl/fetch_wc_squads.py"]
+    },
+    {
+      "type": "crawler",
+      "name": "p-1-04: UCL quarter-finalist clubs per pre-tournament season (2017-18, 2021-22, 2025-26 knockout-phase pages; 8/8 clubs each) -> ucl_qf_clubs.json",
+      "files": ["src/crawl/fetch_ucl_qf.py", "src/crawl/run_crawl.py"]
+    },
+    {
+      "type": "feature",
+      "name": "9 new registered builders: market value era-selection (p-1-01), wc_ppg_shrunk/wc_matches_since98/wc_deep_runs on FINALS-only matches (p-1-02; fixed is_world_cup flag that also matched qualifiers), squad_caps_top11/squad_total_caps(disabled)/pct_peak_age (p-1-03), n_players_ucl_qf (p-1-04; ucl_finalists_2024_25 disabled as superseded), shootout_rate_shrunk (p-1-05), form_vs_elo_10 (p-1-06). Context now carries the per-match Elo table for SoS-corrected form",
+      "files": ["src/features/registry.py", "src/features/build_team_features.py"]
+    },
+    {
+      "type": "model",
+      "name": "joint xi x n0 backtest grid (20 pre-registered cells + edge extension): xi 0.30->0.10, shrink_n0 12->32. Lower xi kept improving the 128-match backtest monotonically toward a degenerate no-decay model but degrades the 2026 holdout below xi=0.10, so we stop at the pre-registered grid optimum",
+      "files": ["src/model/tune.py", "src/model/match_model.py", "src/model/strength.py"]
+    },
+    {
+      "type": "model",
+      "name": "GBM blend ENABLED at w=0.45 (backtest-gated: mean_rps 0.21221 DC-only -> 0.21063 blended; holdout rps 0.16811 -> 0.16540). Blend applies to match-level scoring (holdout + backtest); the Monte-Carlo simulator stays Dixon-Coles scoreline-driven",
+      "files": ["src/model/train.py", "src/model/backtest.py"]
+    },
+    {
+      "type": "model",
+      "name": "prior stabilization via one-at-a-time backtest ablation: form_ppg_comp_10 (collinearity churn, m-1-06), n_players_ucl_qf (+0.00028 rps), form_vs_elo_10 (+0.00009), pct_peak_age (+0.00005) EXCLUDED from PRIOR_FEATURES (columns stay in the table, one-line revert). Kept: market_value (-0.00106 when dropped), wc_ppg_shrunk (-0.00021), squad_caps_top11 (-0.00016), wc_deep_runs (-0.00009)",
+      "files": ["src/model/strength.py"]
+    },
+    {
+      "type": "model",
+      "name": "p-1-05 in simulator: KO shootout draws resolved via shrunk shootout skill s_A/(s_A+s_B) instead of a fair coin (USE_SHOOTOUT_SKILL toggle); host home-advantage verified present in simulate.py and a host_gamma_frac knob added (kept 1.0 - the 8 host finals matches weakly prefer <1.0 but are underpowered)",
+      "files": ["src/model/simulate.py", "src/model/match_model.py", "src/run_all.py"]
+    },
+    {
+      "type": "fix",
+      "name": "6 new tests: WC-pedigree finals-only + pre-as_of counting, market-value era selection, squad-feature NaN for non-tournament cutoffs, shootout prior math, form_vs_elo bounds + cutoff, shootout-skill KO monotonicity (17 total, all green)",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 21,
+    "new_columns": [
+      "wc_ppg_shrunk",
+      "wc_matches_since98",
+      "wc_deep_runs",
+      "squad_caps_top11",
+      "pct_peak_age",
+      "n_players_ucl_qf",
+      "shootout_rate_shrunk",
+      "form_vs_elo_10"
+    ],
+    "notes": "market_value_eur_m now populated era-correctly in ALL THREE snapshots (was 2026-only); ucl_finalists_2024_25 and squad_total_caps registered but disabled"
+  },
+  "model": {
+    "type": "dixon_coles + gbm blend",
+    "params": {
+      "xi_per_year": 0.10,
+      "friendly_weight": 0.6,
+      "alpha_l2": 0.0005,
+      "mu": 0.2313,
+      "home_advantage_gamma": 0.2793,
+      "rho": -0.0375,
+      "shrink_n0": 32.0,
+      "n_teams": 322,
+      "gbm_enabled": true,
+      "gbm_blend_w": 0.45,
+      "use_shootout_skill": true,
+      "host_gamma_frac": 1.0
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.85552,
+      "brier": 0.50091,
+      "accuracy": 0.60669,
+      "rps": 0.1654,
+      "n_holdout": 2123,
+      "note": "production scoring = DC(xi=0.10)+GBM blend w=0.45 on the 2-year holdout; components: DC-only rps=0.16811 ll=0.86357, GBM-only rps=0.16725. Round-1 baseline: 0.16784"
+    },
+    "backtest": {
+      "wc2018": {
+        "rps": 0.206,
+        "log_loss": 0.9727,
+        "brier": 0.57957,
+        "accuracy": 0.60938,
+        "champion_prob_rank_of_actual": 5,
+        "actual": "France",
+        "p_win_actual": 0.0581,
+        "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"],
+        "top5_p": [0.2281, 0.1203, 0.1062, 0.0863, 0.0581]
+      },
+      "wc2022": {
+        "rps": 0.21526,
+        "log_loss": 1.02803,
+        "brier": 0.60742,
+        "accuracy": 0.54688,
+        "champion_prob_rank_of_actual": 2,
+        "actual": "Argentina",
+        "p_win_actual": 0.1354,
+        "top5": ["Brazil", "Argentina", "Spain", "France", "Portugal"]
+      },
+      "mean_rps": 0.21063,
+      "delta_vs_round1": {
+        "mean_rps": -0.00344,
+        "wc2018_rps": -0.0043,
+        "wc2022_rps": -0.00259,
+        "attribution": "features at old params: 0.21407->0.21349; +xi/n0 grid: ->0.21221 (with prior ablation); +GBM w=0.45: ->0.21063"
+      }
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "top10": [
+      {"team": "Brazil", "p_win": 0.1422},
+      {"team": "Argentina", "p_win": 0.1247},
+      {"team": "Spain", "p_win": 0.1116},
+      {"team": "England", "p_win": 0.0605},
+      {"team": "France", "p_win": 0.058},
+      {"team": "Mexico", "p_win": 0.0569},
+      {"team": "Portugal", "p_win": 0.0511},
+      {"team": "Germany", "p_win": 0.0424},
+      {"team": "Colombia", "p_win": 0.0333},
+      {"team": "United States", "p_win": 0.0328}
+    ],
+    "notes": "France 5.4->5.8%, Germany 3.1->4.2% (#12->#8), Netherlands 2.6->3.0%, USA 1.7%(#17)->3.3%(#10) as Agent 2 predicted from xi retuning + new features; Japan and the qualifying-inflated AFC sides dropped out of the top 10; Argentina shed 2.1pts; Brazil rose to modal pick (14.2%)"
+  },
+  "figures": [
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "implemented_proposal_ids": ["p-1-01", "p-1-02", "p-1-03", "p-1-04", "p-1-05", "p-1-06"],
+  "open_questions": [
+    "Brazil is now the 2026 modal champion (14.2%) - the exact signature that failed in both backtests (modal both years, QF exits). The xi=0.10 decay + WC pedigree rewards Brazil's long-run base rate; is there a feature that separates 'Brazil-type' tournament underperformance from genuine strength, or is this irreducible?",
+    "The backtest grid wanted xi->0.02/n0->96 monotonically (0.21197 at the degenerate edge) while the 2026 holdout wants xi~0.15-0.20; we pre-registered the grid and stopped at xi=0.10/n0=32. A principled combined objective (e.g. weighted holdout+backtest) would de-arbitrary this choice.",
+    "n_players_ucl_qf, pct_peak_age and form_vs_elo_10 HURT backtest mean_rps in the ridge prior and were excluded from PRIOR_FEATURES (columns remain in the table). Possible causes: ridge collinearity with elo/market value, or the 24-29 age window being too crude. Agent 2 may want a different functional form before reviving them.",
+    "Host home-advantage fraction: the 8 host finals matches of 2018/2022 weakly prefer LESS than full gamma (rps 0.21218 at frac=0 vs 0.21255 at 1.0) - opposite of the 'hosts overperform' prior and far too underpowered to act on. Kept frac=1.0; venue-level data (p-1-07) is the better path.",
+    "GBM blend applies to match-level scoring only; the simulator remains pure DC because the GBM emits W/D/L, not scorelines. If the blend's edge matters for title probabilities, the GBM would need a scoreline head or an outcome-prob -> rate inversion.",
+    "2022 market values use saison_id 2021 (values <= June 2022) to avoid post-WC valuation leakage; this is ~5 months stale at the Nov-2022 cutoff. Acceptable cross-sectionally, but worth noting.",
+    "Shootout skill in KO resolution changed champion ranks by 0 in both backtests (France 5, Argentina 2 with and without); its effect on 2026 is small (Argentina/Croatia-type sides +0.2-0.4pt). Kept ON as it is strictly more realistic and costless."
+  ]
+}

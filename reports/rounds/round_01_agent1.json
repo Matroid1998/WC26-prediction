@@ -1,0 +1,226 @@
+{
+  "round": 1,
+  "agent": "data-engineer",
+  "timestamp": "2026-06-11T04:39:21.287868+00:00",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "run_crawl orchestrator (results mandatory, rest best-effort, --offline)",
+      "files": [
+        "src/crawl/run_crawl.py"
+      ]
+    },
+    {
+      "type": "feature",
+      "name": "online pre-match Elo engine (home adv, neutral, MoV multiplier, K by competitiveness)",
+      "files": [
+        "src/features/elo_engine.py"
+      ]
+    },
+    {
+      "type": "feature",
+      "name": "per-match modeling table with as_of cutoff + leakage asserts (elo/form/rest differentials)",
+      "files": [
+        "src/features/build_match_table.py"
+      ]
+    },
+    {
+      "type": "feature",
+      "name": "feature registry (single Agent-2 handoff surface, toggleable, *_was_imputed flags, enrichment validity gating) + per-team snapshots",
+      "files": [
+        "src/features/registry.py",
+        "src/features/build_team_features.py"
+      ]
+    },
+    {
+      "type": "model",
+      "name": "Dixon-Coles bivariate Poisson (weighted Poisson GLM + profiled rho, time decay xi=0.30/yr, friendly weight 0.6) + toggleable GBM ensemble (OFF)",
+      "files": [
+        "src/model/match_model.py",
+        "src/model/metrics.py"
+      ]
+    },
+    {
+      "type": "model",
+      "name": "feature->prior ridge + empirical-Bayes shrinkage (n0=12) so team features move predictions",
+      "files": [
+        "src/model/strength.py"
+      ]
+    },
+    {
+      "type": "model",
+      "name": "Monte-Carlo simulator: real 2026 bracket (official R32 M73-M88 from Wikipedia/FIFA fixture, deterministic Annex-C-style third slotting) + classic 32-team bracket for backtests",
+      "files": [
+        "src/model/simulate.py",
+        "data/raw/fixtures/wc2026_bracket.json"
+      ]
+    },
+    {
+      "type": "model",
+      "name": "train (2-yr holdout metrics + full refit) and 2018/2022 backtest gate",
+      "files": [
+        "src/model/train.py",
+        "src/model/backtest.py",
+        "data/raw/fixtures/wc2018_groups.json",
+        "data/raw/fixtures/wc2022_groups.json"
+      ]
+    },
+    {
+      "type": "fix",
+      "name": "viz (6 figures) + report assembly + run_all entrypoint (stages, --offline/--from/--backtest-only/--n-sims)",
+      "files": [
+        "src/viz/plots.py",
+        "src/viz/report.py",
+        "src/run_all.py"
+      ]
+    },
+    {
+      "type": "fix",
+      "name": "leakage + simulation-invariant tests",
+      "files": [
+        "tests/test_pipeline.py"
+      ]
+    }
+  ],
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 14,
+    "new_columns": [
+      "elo",
+      "form_ppg_10",
+      "form_ppg_comp_10",
+      "gf_rate_10",
+      "ga_rate_10",
+      "matches_24m",
+      "days_since_last",
+      "is_host",
+      "confed",
+      "market_value_eur_m",
+      "squad_avg_age",
+      "coach_wc_experience",
+      "coach_major_experience",
+      "ucl_finalists_2024_25"
+    ]
+  },
+  "model": {
+    "type": "dixon_coles",
+    "params": {
+      "xi_per_year": 0.3,
+      "friendly_weight": 0.6,
+      "alpha_l2": 0.0005,
+      "mu": 0.1899,
+      "home_advantage_gamma": 0.2559,
+      "rho": -0.0384,
+      "shrink_n0": 12.0,
+      "n_teams": 322,
+      "gbm_enabled": false,
+      "gbm_blend_w": 0.0
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.86298,
+      "brier": 0.50546,
+      "accuracy": 0.59915,
+      "rps": 0.16784,
+      "n_holdout": 2123,
+      "note": "2-year chronological holdout (2024-06-06..2026-06-05), DC without shrinkage; GBM blend (w=0.35) holdout rps=0.16583 ll=0.85657 \u2014 implemented but OFF"
+    },
+    "backtest": {
+      "wc2018": {
+        "rps": 0.2103,
+        "log_loss": 0.98852,
+        "brier": 0.59063,
+        "accuracy": 0.57812,
+        "champion_prob_rank_of_actual": 5,
+        "actual": "France",
+        "p_win_actual": 0.0499,
+        "top5": [
+          "Brazil",
+          "Spain",
+          "Argentina",
+          "Germany",
+          "France"
+        ]
+      },
+      "wc2022": {
+        "rps": 0.21785,
+        "log_loss": 1.03874,
+        "brier": 0.61679,
+        "accuracy": 0.5,
+        "champion_prob_rank_of_actual": 2,
+        "actual": "Argentina",
+        "p_win_actual": 0.1663,
+        "top5": [
+          "Brazil",
+          "Argentina",
+          "Spain",
+          "Portugal",
+          "England"
+        ]
+      },
+      "mean_rps": 0.21407
+    }
+  },
+  "current_prediction": {
+    "top10": [
+      {
+        "team": "Argentina",
+        "p_win": 0.146
+      },
+      {
+        "team": "Spain",
+        "p_win": 0.1148
+      },
+      {
+        "team": "Brazil",
+        "p_win": 0.0774
+      },
+      {
+        "team": "England",
+        "p_win": 0.0614
+      },
+      {
+        "team": "France",
+        "p_win": 0.0544
+      },
+      {
+        "team": "Morocco",
+        "p_win": 0.0469
+      },
+      {
+        "team": "Colombia",
+        "p_win": 0.0467
+      },
+      {
+        "team": "Mexico",
+        "p_win": 0.0462
+      },
+      {
+        "team": "Portugal",
+        "p_win": 0.0442
+      },
+      {
+        "team": "Japan",
+        "p_win": 0.0418
+      }
+    ]
+  },
+  "figures": [
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "implemented_proposal_ids": [],
+  "open_questions": [
+    "GBM blend (w=0.35) beats DC on holdout (rps 0.16583 vs 0.16784, ll 0.85657 vs 0.86298) but is OFF for round 1 \u2014 enable it and re-gate on backtest?",
+    "Third-place R32 slotting uses a deterministic Annex-C-style assignment (alphabetical backtracking), not FIFA's literal 495-combination table \u2014 impact on p_win is small but unquantified.",
+    "Enrichment (market value, coaches, UCL finalists) only describes 2026 squads, so it is gated out of 2018/2022 snapshots; the backtest therefore cannot validate those features' weights \u2014 consider crawling historical squad values for backtest coverage.",
+    "Shrinkage n0=12 and xi=0.30/yr were set a priori, not tuned; a small grid on backtest mean_rps is a cheap round-2 win.",
+    "France p_win (5.4%) sits below public consensus \u2014 Elo time-decay and 2025 form drive it; verify against round-2 feature additions.",
+    "Transfermarkt resolved 35/48 teams (13 imputed market values, e.g. Ecuador)."
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "wc2018": {
+    "year": 2018,
+    "as_of": "2018-06-13",
+    "n_matches_scored": 64,
+    "rps": 0.206,
+    "log_loss": 0.9727,
+    "brier": 0.57957,
+    "accuracy": 0.60938,
+    "actual": "France",
+    "champion_prob_rank_of_actual": 5,
+    "p_win_actual": 0.056,
+    "top5": [
+      "Brazil",
+      "Spain",
+      "Argentina",
+      "Germany",
+      "France"
+    ],
+    "top5_p": [
+      0.2313,
+      0.1226,
+      0.1019,
+      0.0812,
+      0.056
+    ]
+  },
+  "wc2022": {
+    "year": 2022,
+    "as_of": "2022-11-19",
+    "n_matches_scored": 64,
+    "rps": 0.21526,
+    "log_loss": 1.02803,
+    "brier": 0.60742,
+    "accuracy": 0.54688,
+    "actual": "Argentina",
+    "champion_prob_rank_of_actual": 2,
+    "p_win_actual": 0.136,
+    "top5": [
+      "Brazil",
+      "Argentina",
+      "Spain",
+      "France",
+      "Portugal"
+    ],
+    "top5_p": [
+      0.2548,
+      0.136,
+      0.0896,
+      0.0539,
+      0.053
+    ]
+  },
+  "mean_rps": 0.21063,
+  "params": {
+    "xi_per_year": 0.1,
+    "shrink_n0": 32.0,
+    "gbm_enabled": true,
+    "gbm_blend_w": 0.45
+  }
+}
