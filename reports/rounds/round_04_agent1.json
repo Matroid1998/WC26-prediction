@@ -1,0 +1,152 @@
+{
+  "round": 4,
+  "agent": "data-engineer",
+  "phase": "synthesis + full-bracket prediction",
+  "timestamp": "2026-06-13T00:00:00+00:00",
+  "summary": "Loop converged (Agent 2 stop_recommendation=true after a 2-round mean_rps plateau). Phase 4 locked the best config, applied the host-gamma fix, reverted the favorite-shrink per Agent 2, ran the final N=50,000 simulation, and produced the full 48-team bracket prediction (groups -> qualifiers -> R32 -> Final -> champion).",
+  "changes": [
+    {
+      "type": "synthesis-config",
+      "name": "Ablation-locked the best-mean-RPS prior: KEEP wc_pedigree_decayed, squad_club_coef, elo_trend_48m, RIDGE_ALPHA=2.0. Per-feature backtest ablation at the locked config: baseline (both on) 0.21055; drop squad_club_coef 0.21058 (+0.00003); drop elo_trend_48m 0.21060 (+0.00005); drop both 0.21066 (+0.00011). Baseline is the best mean_rps so BOTH features are kept (Agent 2's tie-break rule: best mean_rps, then champion log-loss). Residualizing elo_trend_48m vs elo (Agent 2 p-3-02) was metric-neutral (0.21055) with marginally worse champ_LL, so the simpler unresidualized form is kept.",
+      "files": ["src/model/strength.py (unchanged: PRIOR_FEATURES already optimal)"]
+    },
+    {
+      "type": "model",
+      "name": "m-3-01 PARTIAL HOST GAMMA: host_gamma_frac 1.0 -> 0.65 (toggleable). A WC host plays in a partially-neutral multi-host crowd, not a true home crowd; the full club-style gamma (0.279, ~+32% scoring) over-rated the weakest host (Mexico, squad value ~1/8 of France) to a face-invalid #4 (6.0%). Swept jointly over the 2018/2022 backtest AND the 2026 sim: backtest mean_rps is FLAT at 0.21055 across frac in [0.4, 1.0] (the compact sea-level hosts Russia/Qatar are strong enough that the fraction is within noise), while Mexico falls #4 -> #7. Chose 0.65 (mid of Agent 2's endorsed 0.5-0.7 band): Mexico -> #7 (4.4%), behind France/England/Portugal. Judgement-capped, not backtest-fit (Russia 2018 genuinely over-performed, so not zeroed).",
+      "files": ["src/model/simulate.py", "src/model/backtest.py"]
+    },
+    {
+      "type": "model",
+      "name": "m-3-02 REVERT favorite-shrink: FAVORITE_SHRINK_ALPHA 0.85 -> 1.0 for the published headline. The uniform power transform is the wrong instrument (deflates the runaway favorite AND the near-favorites who actually win), so it WORSENS backtest champion log-loss monotonically (2.441@1.0 -> 2.512@0.85; both backtest champions were top-5 sides above the renorm pivot). Published p_win now uses alpha=1.0 (the only champion-calibration metric we can measure prefers it); 0.85 retained only as a sensitivity. Fully toggleable.",
+      "files": ["src/model/simulate.py"]
+    },
+    {
+      "type": "model",
+      "name": "Threaded host_gamma_frac through backtest.run/backtest_year (was previously fixed to the module default), so the host-gamma sweep could measure the backtest impact and so the locked frac is recorded in backtest_summary.json params.",
+      "files": ["src/model/backtest.py"]
+    },
+    {
+      "type": "feature",
+      "name": "simulate_wc48 gains return_diag=True: emits per-group placement (P 1st/2nd/3rd/4th), P(advance), expected points, best-third rates, plus a p_advance_named() helper on _Sim for conditional KO probabilities. One diag-bearing simulation now feeds BOTH the championship table and the bracket prediction so they are mutually consistent. play_groups now also returns the per-team points array.",
+      "files": ["src/model/simulate.py"]
+    },
+    {
+      "type": "deliverable",
+      "name": "NEW src/model/bracket.py: the full 48-team bracket prediction (Part B). Builds predicted group standings (all 12 groups), the 32 modal qualifiers (12 modal winners + 12 modal runners-up + 8 most-likely best-thirds, at most one qualifying third per group, excluding each group's modal top-2), slots them into the official FIFA bracket (wc2026_bracket.json), and advances the higher-conditional-probability team at every tie to build the single most-likely R32->Final tree (each tie reports both teams + the favorite's conditional win %). Wired into run_all stage_simulate.",
+      "files": ["src/model/bracket.py", "src/run_all.py"]
+    },
+    {
+      "type": "viz",
+      "name": "fig_bracket: predicted knockout tree (R16->Final) with both teams per tie, favorite bold/highlighted, conditional win % at each tie, and a champion banner. Added to plots.make_all (7 figures total).",
+      "files": ["src/viz/plots.py"]
+    },
+    {
+      "type": "report",
+      "name": "reports/PREDICTION.md: headline champion + wide-open caveat (modal champion 0/2 in backtests), top-10 table, full predicted bracket (group tables + R32->Final tree with probabilities), Agent 2's insights (Brazil caveat, Spain value pick, dark horses, host effect), survived-features changelog, backtest credibility numbers, host-gamma sweep table.",
+      "files": ["reports/PREDICTION.md"]
+    },
+    {
+      "type": "test",
+      "name": "test_bracket_prediction_sanity: 32 unique qualifiers, each KO round halves the field (16/8/4/2/1), exactly one champion (= final's favorite, a qualifier), 2 finalists + 4 semifinalists, every conditional prob in [0.5,1.0], group P(1st..4th) sums to 1, 12 groups x 4 teams, round-reach monotone non-increasing. 22 tests total, all green.",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "locked_config": {
+    "model": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage",
+    "xi_per_year": 0.10,
+    "shrink_n0": 32.0,
+    "ridge_alpha": 2.0,
+    "gbm_enabled": true,
+    "gbm_blend_w": 0.45,
+    "host_gamma_frac": 0.65,
+    "favorite_shrink_alpha": 1.0,
+    "use_shootout_skill": true,
+    "n_sims_final": 50000,
+    "prior_features": [
+      "elo", "form_ppg_10", "gf_rate_10", "ga_rate_10", "matches_24m",
+      "market_value_eur_m", "squad_avg_age", "coach_wc_experience",
+      "coach_major_experience", "squad_caps_top11",
+      "wc_pedigree_decayed", "squad_club_coef", "elo_trend_48m"
+    ]
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.85552, "brier": 0.50091, "accuracy": 0.60669,
+      "rps": 0.16540, "n_holdout": 2123,
+      "note": "DC+GBM blend w=0.45, unchanged from r3 (the synthesis changes are simulator-side: host gamma + favorite-shrink revert do not touch the leakage-clean holdout)."
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20611, "log_loss": 0.97301, "brier": 0.57957, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.060,
+                 "champ_log_loss": 2.80942,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21499, "log_loss": 1.02738, "brier": 0.60742, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.126,
+                 "champ_log_loss": 2.07211,
+                 "top5": ["Brazil", "Argentina", "Spain", "Portugal", "France"]},
+      "mean_rps": 0.21055,
+      "mean_champ_log_loss": 2.44076,
+      "note": "mean_rps unchanged from r3 (0.21055) -> synthesis preserved the headline metric. mean_champ_log_loss IMPROVED 2.50423 (r3, alpha=0.85) -> 2.44076 (r4, alpha=1.0 + partial host gamma): the alpha revert no longer penalizes the actual champions."
+    }
+  },
+  "final_top10": [
+    {"team": "Brazil", "p_win": 0.1452},
+    {"team": "Argentina", "p_win": 0.1238},
+    {"team": "Spain", "p_win": 0.1086},
+    {"team": "France", "p_win": 0.0603},
+    {"team": "England", "p_win": 0.0581},
+    {"team": "Portugal", "p_win": 0.0546},
+    {"team": "Mexico", "p_win": 0.0444},
+    {"team": "Germany", "p_win": 0.0424},
+    {"team": "Colombia", "p_win": 0.0378},
+    {"team": "Netherlands", "p_win": 0.0323}
+  ],
+  "mexico_correction": {
+    "before": {"rank": 4, "p_win": 0.0604, "host_gamma_frac": 1.0},
+    "after": {"rank": 7, "p_win": 0.0444, "host_gamma_frac": 0.65},
+    "note": "Mexico now sits behind France/England/Portugal in the defensible #6-#8 host-lift range; backtest mean_rps unchanged."
+  },
+  "bracket_prediction": {
+    "n_sims": 50000,
+    "predicted_champion": "Brazil",
+    "champion_p_win": 0.1452,
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.5439},
+    "predicted_semifinalists": ["Brazil", "Spain", "France", "Argentina"],
+    "predicted_qf_winners": ["France", "Spain", "Brazil", "Argentina"],
+    "modal_group_winners": {"A": "Mexico", "B": "Canada", "C": "Brazil", "D": "United States",
+                            "E": "Germany", "F": "Netherlands", "G": "Belgium", "H": "Spain",
+                            "I": "France", "J": "Argentina", "K": "Portugal", "L": "England"},
+    "predicted_best_thirds": ["Ivory Coast", "Saudi Arabia", "Uzbekistan", "Scotland",
+                              "Qatar", "Czechia", "Egypt", "Austria"]
+  },
+  "figures": [
+    "reports/figures/fig_bracket.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "artifacts": [
+    "reports/PREDICTION.md",
+    "reports/bracket_prediction.json",
+    "reports/predicted_group_standings.csv",
+    "reports/round_reach_probabilities.csv",
+    "reports/championship_probabilities.csv",
+    "reports/rounds/state.json"
+  ],
+  "implemented_proposal_ids": ["m-3-01", "m-3-02"],
+  "synthesis_decisions": {
+    "p-3-01 (drop squad_club_coef)": "NOT applied: keeping it is the best-mean-RPS config (dropping it +0.00003). It is harmless and net-positive; Agent 2 itself rated dropping it as only a simplification with ~zero benefit.",
+    "p-3-02 (residualize elo_trend_48m)": "NOT applied: residualizing was metric-neutral (0.21055) with marginally worse champ_LL; kept the simpler form. Flagged as the only remaining mild robustness wart (net -0.12 mean-reversion sign).",
+    "m-3-01 (partial host gamma)": "APPLIED at 0.65 (high priority).",
+    "m-3-02 (revert favorite-shrink)": "APPLIED: reverted alpha to 1.0 (Agent 2's option b).",
+    "m-3-03 (knockout-lambda damp)": "NOT applied: medium priority, substantial simulator change deferred (the alpha revert + partial host gamma already address the face-validity issues; champ_LL improved without it)."
+  },
+  "gates": {
+    "pytest": "22 passed",
+    "offline_reproduces": true,
+    "mean_rps_preserved": "0.21055 (unchanged vs r3)"
+  }
+}

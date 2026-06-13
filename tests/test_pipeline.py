@@ -199,3 +199,140 @@ def test_rps_known_values():
     assert rps(np.array([[1.0, 0.0, 0.0]]), ["H"]) == 0.0
     expected = ((1 / 3 - 1) ** 2 + (2 / 3 - 1) ** 2) / 2
     assert abs(rps(np.array([[1 / 3, 1 / 3, 1 / 3]]), ["H"]) - expected) < 1e-12
+
+
+# --- round 3 builders -----------------------------------------------------
+def test_wc_pedigree_decayed_recency_and_pre_asof(monkeypatch):
+    """p-2-01: recent WC over-performance counts more than old; post-as_of and
+    qualifier matches must NOT contribute."""
+    from src.features.registry import _b_wc_pedigree_decayed
+    res = _synthetic_results()
+    # give Alphaland an OLD WC win (row 5) and a RECENT WC win (row ~last pre-cut)
+    pre = res.index[res["date"] < pd.Timestamp("2018-06-13")]
+    old_i, recent_i = pre[3], pre[-2]
+    res = _with_wc(res, [old_i, recent_i])
+    for i, (s, a) in ((old_i, (3, 0)), (recent_i, (3, 0))):
+        res.loc[i, ["home_team", "away_team", "home_score", "away_score"]] = \
+            ["Alphaland", "Betagua", s, a]
+    ctx = _ctx(results=res)
+    v = _b_wc_pedigree_decayed(ctx)
+    # Alphaland over-performed (3 pts > 1.3 baseline) -> positive; no-history -> 0
+    assert v["Alphaland"] > 0.0
+    # leakage: post-as_of WC matches excluded by the Context cutoff
+    assert ctx.results["date"].max() < pd.Timestamp(ctx.as_of)
+    # qualifiers must not count toward pedigree
+    res_q = res.copy()
+    res_q.loc[[old_i, recent_i], "tournament"] = "FIFA World Cup qualification"
+    vq = _b_wc_pedigree_decayed(_ctx(results=res_q))
+    assert abs(vq["Alphaland"]) < 1e-9
+
+
+def test_squad_club_coef_uses_uefa_ranking_and_imputes(tmp_path, monkeypatch):
+    """p-2-02: mean UEFA coef over squad clubs; clubs absent from the ranking
+    score 0; missing coef file -> NaN (graceful)."""
+    import src.features.registry as reg
+    from src.features.registry import _b_squad_club_coef
+    squads = {2018: {"Alphaland": {"players": [
+        {"club_display": "Real Madrid"}, {"club_display": "Al Hilal"}]}}}
+    coefs = {"2018": {"madrid": 100.0}}   # 'Al Hilal' absent -> 0
+    monkeypatch.setattr(reg, "_squads_for_asof", lambda ctx: squads[2018])
+    monkeypatch.setattr(reg, "_json_or_empty",
+                        lambda p: coefs if "uefa_club_coef" in str(p) else {})
+    v = _b_squad_club_coef(_ctx(teams=("Alphaland",)))
+    assert abs(v["Alphaland"] - 50.0) < 1e-9   # mean(100, 0)
+    # missing file -> NaN (imputed downstream)
+    monkeypatch.setattr(reg, "_json_or_empty", lambda p: {})
+    v2 = _b_squad_club_coef(_ctx(teams=("Alphaland",)))
+    assert v2.isna().all()
+
+
+def test_elo_trend_is_pre_asof_and_signed():
+    """p-2-03: elo_trend_48m = now minus ~48m-ago Elo, computed on the
+    leakage-free online Elo (strictly pre-as_of)."""
+    from src.features.registry import _b_elo_trend_48m
+    ctx = _ctx()
+    v = _b_elo_trend_48m(ctx)
+    # finite where enough history exists; the online Elo respects the cutoff
+    assert ctx.get_elo_matches()["date"].max() < pd.Timestamp(ctx.as_of)
+    assert np.isfinite(v.dropna()).all()
+
+
+# --- round 4 synthesis: full-bracket prediction --------------------------
+def _bracket_payload():
+    import json
+    from src.common import config
+    from src.model.bracket import predict
+    from src.model.simulate import simulate_wc48
+
+    fixture = json.loads(
+        (config.RAW / "fixtures" / "wc2026_groups.json").read_text(encoding="utf-8"))
+    groups = fixture["groups"]
+    teams = [t for g in groups.values() for t in g]
+    model = _uniform_model(teams)
+    table, diag = simulate_wc48(model, groups, config.HOST_NATIONS_2026,
+                                n_sims=800, seed=11, return_diag=True)
+    return predict(table, diag, write=False)
+
+
+def test_bracket_prediction_sanity():
+    """Part B: 32 unique qualifiers, each KO round halves the field, exactly one
+    champion, all probabilities in [0,1], round-reach monotone non-increasing."""
+    bp = _bracket_payload()
+
+    # exactly 32 unique qualifiers
+    quals = [q["team"] for q in bp["qualifiers"]]
+    assert len(quals) == 32 and len(set(quals)) == 32
+
+    # each KO round halves the field: 16 -> 8 -> 4 -> 2 -> 1 matchups
+    sizes = {r["round"]: len(r["matchups"]) for r in bp["knockout"]}
+    assert sizes == {"r32": 16, "r16": 8, "qf": 4, "sf": 2, "final": 1}
+
+    # the champion is exactly one team, and it is one of the qualifiers
+    champ = bp["predicted_champion"]
+    assert isinstance(champ, str) and champ in set(quals)
+    # champion is the final's favorite
+    assert bp["predicted_final"]["favorite"] == champ
+    # exactly two predicted finalists, four semifinalists
+    assert len(bp["predicted_finalists"]) == 2
+    assert len(bp["predicted_semifinalists"]) == 4
+
+    # every conditional probability is a valid [0.5, 1.0] favorite probability
+    for r in bp["knockout"]:
+        for m in r["matchups"]:
+            assert 0.5 <= m["p_favorite"] <= 1.0
+            assert m["favorite"] in (m["team_a"], m["team_b"])
+
+    # group probabilities are valid: P(1st)+P(2nd)+P(3rd)+P(4th) ~ 1 per team,
+    # and all group probs in [0,1]
+    from collections import defaultdict
+    by_group = defaultdict(list)
+    for row in bp["groups"]:
+        for c in ("p_1st", "p_2nd", "p_3rd", "p_4th", "p_advance", "p_best_third"):
+            assert 0.0 <= row[c] <= 1.0 + 1e-9
+        assert abs((row["p_1st"] + row["p_2nd"] + row["p_3rd"] + row["p_4th"]) - 1.0) < 1e-6
+        by_group[row["group"]].append(row)
+    # each of the 12 groups has exactly 4 teams and one modal winner/runner-up
+    assert len(by_group) == 12
+    for g, rows in by_group.items():
+        assert len(rows) == 4
+
+    # round-reach is monotone non-increasing R16 >= QF >= SF >= Final >= win
+    for row in bp["round_reach"]:
+        chain = [row["p_r16"], row["p_qf"], row["p_sf"], row["p_final"], row["p_win"]]
+        assert all(0.0 <= v <= 1.0 for v in chain)
+        assert all(chain[i] >= chain[i + 1] - 1e-9 for i in range(len(chain) - 1))
+
+
+def test_favorite_shrink_flattens_and_preserves_order():
+    """m-2-01: power-shrink lowers the top, raises the tail, keeps the ranking,
+    renormalizes to 1, and is identity at alpha=1."""
+    from src.model.simulate import _shrink_favorite
+    p = np.array([0.40, 0.25, 0.20, 0.10, 0.05])
+    out = _shrink_favorite(p, 0.7)
+    assert abs(out.sum() - 1.0) < 1e-12
+    assert np.all(np.argsort(-out) == np.argsort(-p))   # order preserved
+    assert out[0] < p[0] and out[-1] > p[-1]            # flattened
+    assert np.allclose(_shrink_favorite(p, 1.0), p)     # identity
+    # zero-prob teams stay zero
+    pz = np.array([0.6, 0.4, 0.0])
+    assert _shrink_favorite(pz, 0.5)[2] == 0.0

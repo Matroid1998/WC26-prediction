@@ -30,10 +30,20 @@ PRIOR_FEATURES = [
     "elo", "form_ppg_10", "gf_rate_10", "ga_rate_10",
     "matches_24m", "market_value_eur_m", "squad_avg_age",
     "coach_wc_experience", "coach_major_experience",
-    "wc_ppg_shrunk", "wc_deep_runs", "squad_caps_top11",
+    "squad_caps_top11",
+    # round 3 (Agent-2 p-2-01/02/03):
+    #   wc_pedigree_decayed  REPLACES the {wc_ppg_shrunk, wc_deep_runs,
+    #     wc_matches_since98} trio — one recency-weighted term, kills the
+    #     wc_deep_runs +0.13 Brazil artifact (collinear sign-split).
+    #   squad_club_coef      continuous elite-club exposure (replaces reverted
+    #     n_players_ucl_qf).
+    #   elo_trend_48m        rising/fading trajectory (shades coasting giants).
+    "wc_pedigree_decayed", "squad_club_coef", "elo_trend_48m",
 ]
 LOG_FEATURES = {"market_value_eur_m"}   # heavy-tailed -> log1p
-RIDGE_ALPHA = 1.0
+# round 3 m-2-03: raised 1.0 -> 2.0 to damp the form/WC collinearity sign-split
+# (form_ppg_10 was -0.10 vs gf_rate_10 +; stronger ridge stabilizes attributions).
+RIDGE_ALPHA = 2.0
 N_EFF_MIN = 8.0      # teams below this effective count don't inform the prior fit
 SHRINK_N0 = 32.0     # pseudo-matches of prior weight (round 2 grid: 12 -> 32)
 

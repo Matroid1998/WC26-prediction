@@ -30,14 +30,46 @@ from .match_model import DixonColesModel
 
 BRACKET_2026_PATH = config.RAW / "fixtures" / "wc2026_bracket.json"
 
+# m-2-01: favorite shrinkage on the CHAMPION distribution. The match model is
+# calibrated, but the simulator compounds small per-match favorite edges over 7
+# games into an over-confident modal champion (the modal team went 0/2 in the
+# 2018/2022 backtests, exiting at QF both times). We flatten the title
+# distribution with a power transform p_win_adj proportional to p_win**alpha,
+# renormalized over all teams, alpha in (0,1] (1.0 = no shrinkage).
+#
+# CAVEAT (measured): in BOTH backtests the eventual champion (France #5 2018,
+# Argentina #2 2022) was itself a top-5 side ABOVE the renormalization pivot, so
+# a uniform power-shrink pulls the actual champion's p down too and the backtest
+# champion log-loss WORSENS monotonically with stronger shrink (2.457@1.0 ->
+# 2.512@0.85). mean_rps is alpha-invariant (match-level). We therefore keep this
+# m-3-02 (Agent-2, round 4 synthesis): REVERT to alpha=1.0 for the published
+# headline. A UNIFORM power transform is the wrong instrument — it deflates the
+# runaway favorite AND the near-favorites who actually win, which is exactly why
+# it WORSENS backtest champion log-loss monotonically (2.453@1.0 -> 2.512@0.85;
+# in BOTH backtests the eventual champion was itself a top-5 side above the
+# renorm pivot). We publish alpha=1.0 (honest, the only champion-calibration
+# metric we can measure prefers it) and report alpha=0.85 as a sensitivity check
+# only. Fully toggleable; set <1.0 to re-enable the flatten.
+FAVORITE_SHRINK_ALPHA = 1.0
+
 # p-1-05: resolve post-ET shootout draws with shrunk shootout skill instead of
 # a fair coin (s_A/(s_A+s_B) from the team feature ``shootout_rate_shrunk``).
 # Toggleable; no effect on match-level RPS by construction.
 USE_SHOOTOUT_SKILL = True
-# Fraction of the fitted home-advantage gamma granted to hosts in their own
-# venues. Tuned in tune.py on the 8 host finals matches of 2018/2022: the data
-# weakly prefers <1.0 but n=8 is too underpowered to act on — keep 1.0.
-HOST_GAMMA_FRAC = 1.0
+# m-3-01 (Agent-2, round 4 synthesis): PARTIAL host gamma. A World Cup host plays
+# in a partially-neutral, multi-host, multi-confederation crowd, not a true home
+# crowd, so granting the FULL fitted club-style home gamma (0.2793, ~+32%
+# scoring) to all of a host's matches overstates it — at frac=1.0 the weakest
+# host (Mexico, squad value ~1/8 of France) was lifted to a face-invalid #4.
+# We grant a FRACTION of gamma to hosts. Swept jointly over the 2018/2022
+# backtest and the 2026 sim: bt_mean_rps is FLAT (0.21055) across frac in
+# [0.4, 1.0] (the backtest hosts Russia/Qatar were strong enough that the
+# fraction is within noise), while Mexico falls from #4 -> #7 at 0.65. We set
+# 0.65 (mid of Agent-2's endorsed 0.5-0.7 band): Mexico -> #7 (p=0.044), behind
+# France/England/Portugal — the defensible host lift. Judgement-capped (not
+# backtest-fit, since 2018/2022 were compact sea-level single-nation hosts and
+# Russia DID over-perform, so we do NOT zero it). Toggleable; 1.0 = full gamma.
+HOST_GAMMA_FRAC = 0.65
 
 # classic 32-team bracket: R16 match -> (group of winner, group of runner-up)
 WC32_R16 = [
@@ -112,7 +144,7 @@ class _Sim:
                     pts[j] += np.where(sb > sa, 3, np.where(sa == sb, 1, 0))
             key = pts * 1e9 + (gf - ga + 100.0) * 1e4 + gf * 10.0 + self.rng.random((4, self.S))
             order = np.argsort(-key, axis=0)          # group position per sim
-            out[g] = {"order": order, "key": key,
+            out[g] = {"order": order, "key": key, "points": pts,
                       "team_idx": np.array([self.tidx[t] for t in ts])}
         return out
 
@@ -140,6 +172,12 @@ class _Sim:
                                                   p_shootout_home=ps_a)
             self._adv_cache[k] = p
         return self._adv_cache[k]
+
+    def p_advance_named(self, a: str, b: str) -> float:
+        """P(team ``a`` beats team ``b``) in a knockout tie (host venue + shootout
+        skill honored, exactly as the simulator resolves it). Used to build the
+        single most-likely predicted bracket (Part B)."""
+        return self._p_advance(self.tidx[a], self.tidx[b])
 
     def resolve(self, ta: np.ndarray, tb: np.ndarray) -> np.ndarray:
         """Vector KO resolution: arrays of team indices -> winner indices."""
@@ -175,13 +213,28 @@ def _assign_third_slots(qualified: tuple[str, ...], slots: list[tuple[str, froze
     return cache[qualified]
 
 
+def _shrink_favorite(p_champ: np.ndarray, alpha: float) -> np.ndarray:
+    """m-2-01: power-transform + renormalize the champion distribution.
+
+    p_adj_i = p_i**alpha / sum_j p_j**alpha. alpha<1 flattens the favorite,
+    alpha=1 is identity. Zero-prob teams stay zero (0**alpha = 0)."""
+    if alpha >= 1.0 or alpha <= 0.0:
+        return p_champ
+    with np.errstate(invalid="ignore"):
+        pw = np.where(p_champ > 0, np.power(p_champ, alpha), 0.0)
+    s = pw.sum()
+    return pw / s if s > 0 else p_champ
+
+
 def _aggregate(sim: _Sim, stage_order: list[str], placement: dict[str, float],
-               champions: np.ndarray) -> pd.DataFrame:
+               champions: np.ndarray,
+               favorite_shrink_alpha: float = 1.0) -> pd.DataFrame:
     S, n = sim.S, sim.n
     p = {}
     for st in stage_order:
         p[st] = sim.counts.get(st, np.zeros(n)) / S
     p_champ = np.bincount(champions, minlength=n) / S
+    p_champ = _shrink_favorite(p_champ, favorite_shrink_alpha)
 
     # exit-stage probabilities -> expected placement
     reach = {st: p[st] for st in stage_order}
@@ -212,7 +265,14 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
                   hosts: tuple[str, ...], n_sims: int = config.N_SIMS_DEFAULT,
                   seed: int = config.RANDOM_SEED,
                   shootout_rates: dict[str, float] | None = None,
-                  host_gamma_frac: float = HOST_GAMMA_FRAC) -> pd.DataFrame:
+                  host_gamma_frac: float = HOST_GAMMA_FRAC,
+                  favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
+                  return_diag: bool = False):
+    """Simulate the real 2026 48-team tournament.
+
+    Returns the per-team probability table. If ``return_diag`` is set, returns
+    ``(table, diag)`` where ``diag`` carries per-group placement/advance/points
+    distributions and best-third rates for the full-bracket prediction (Part B)."""
     bracket = read_json(BRACKET_2026_PATH)
     assert bracket, f"missing bracket fixture {BRACKET_2026_PATH}"
     sim = _Sim(model, groups, hosts, n_sims, seed,
@@ -226,6 +286,11 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
     ru = {}
     third_idx = np.zeros((len(letters), S), dtype=np.int64)
     third_key = np.zeros((len(letters), S))
+    # --- diagnostics: per-team finish-position counts and expected points ----
+    place_counts = {t: np.zeros(4) for t in sim.teams}   # [1st,2nd,3rd,4th]
+    exp_points = {t: 0.0 for t in sim.teams}
+    best_third_counts = {t: 0 for t in sim.teams}        # times among the 8 best thirds
+    third_overall_counts = {t: 0 for t in sim.teams}     # times finishing 3rd
     for li, g in enumerate(letters):
         st = standings[g]
         order, key, t_idx = st["order"], st["key"], st["team_idx"]
@@ -233,10 +298,32 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
         ru[g] = t_idx[order[1]]
         third_idx[li] = t_idx[order[2]]
         third_key[li] = np.take_along_axis(key, order[2][None, :], axis=0)[0]
+        if return_diag:
+            pts = st.get("points")
+            for pos in range(4):
+                # team occupying group-position ``pos`` per sim
+                tpos = t_idx[order[pos]]
+                for tloc, cnt in zip(*np.unique(tpos, return_counts=True)):
+                    place_counts[sim.teams[int(tloc)]][pos] += int(cnt)
+            if pts is not None:
+                # expected points per team (team_idx rows align with ts order)
+                for row in range(4):
+                    exp_points[sim.teams[int(t_idx[row])]] += float(pts[row].sum())
 
     # rank thirds across groups; top 8 qualify
     rank = np.argsort(-third_key, axis=0)            # (12, S) group positions best->worst
     qual_pos = rank[:8]                               # (8, S)
+    if return_diag:
+        # which actual TEAM is the 3rd-place in each qualifying group-slot
+        for k in range(8):
+            pos_li = qual_pos[k]                       # (S,) group index that qualifies kth
+            tq = third_idx[pos_li, np.arange(S)]      # (S,) team idx of that 3rd
+            for tloc, cnt in zip(*np.unique(tq, return_counts=True)):
+                best_third_counts[sim.teams[int(tloc)]] += int(cnt)
+        # how often each team finishes 3rd at all (across all groups)
+        for li in range(len(letters)):
+            for tloc, cnt in zip(*np.unique(third_idx[li], return_counts=True)):
+                third_overall_counts[sim.teams[int(tloc)]] += int(cnt)
 
     # third-slot fixture: [(match_id, allowed group letters)]
     slots = [(mid, frozenset(spec.split(":")[1].split("/")))
@@ -282,8 +369,39 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
 
     champions = winners["M104"]
     table = _aggregate(sim, ["group", "r32", "r16", "qf", "sf", "final"],
-                       _PLACEMENT_48, champions)
-    return table
+                       _PLACEMENT_48, champions, favorite_shrink_alpha)
+    if not return_diag:
+        return table
+
+    # ---- assemble per-group diagnostics for the full-bracket prediction ----
+    group_of = {t: g for g, ts in groups.items() for t in ts}
+    groups_diag = []
+    for g in letters:
+        for t in groups[g]:
+            pc = place_counts[t]
+            groups_diag.append({
+                "group": g, "team": t,
+                "p_1st": float(pc[0] / S), "p_2nd": float(pc[1] / S),
+                "p_3rd": float(pc[2] / S), "p_4th": float(pc[3] / S),
+                "p_advance": float((pc[0] + pc[1]) / S + best_third_counts[t] / S),
+                "p_win_group": float(pc[0] / S),
+                "p_runner_up": float(pc[1] / S),
+                "p_third_overall": float(third_overall_counts[t] / S),
+                "p_best_third": float(best_third_counts[t] / S),
+                "exp_points": round(exp_points[t] / S, 3),
+            })
+    diag = {
+        "n_sims": S,
+        "groups": groups_diag,
+        "best_third_rate": {t: best_third_counts[t] / S for t in sim.teams},
+        "group_of": group_of,
+        "sim": sim,            # the _Sim instance (for conditional KO probs)
+        "win_idx": {g: win[g] for g in letters},
+        "ru_idx": {g: ru[g] for g in letters},
+        "bracket": bracket,
+        "letters": letters,
+    }
+    return table, diag
 
 
 # ---------------------------------------------------------------------------
@@ -293,7 +411,8 @@ def simulate_wc32(model: DixonColesModel, groups: dict[str, list[str]],
                   hosts: tuple[str, ...], n_sims: int = config.N_SIMS_DEFAULT,
                   seed: int = config.RANDOM_SEED,
                   shootout_rates: dict[str, float] | None = None,
-                  host_gamma_frac: float = HOST_GAMMA_FRAC) -> pd.DataFrame:
+                  host_gamma_frac: float = HOST_GAMMA_FRAC,
+                  favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA) -> pd.DataFrame:
     sim = _Sim(model, groups, hosts, n_sims, seed,
                shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac)
     S = sim.S
@@ -330,7 +449,7 @@ def simulate_wc32(model: DixonColesModel, groups: dict[str, list[str]],
     champions = sim.resolve(sf_w[0], sf_w[1])
 
     table = _aggregate(sim, ["group", "r16", "qf", "sf", "final"],
-                       _PLACEMENT_32, champions)
+                       _PLACEMENT_32, champions, favorite_shrink_alpha)
     table["p_r32"] = np.nan   # no R32 in this format
     return table
 
@@ -347,7 +466,9 @@ def simulate_tournament(model: DixonColesModel, groups: dict[str, list[str]],
                         hosts, n_sims: int = config.N_SIMS_DEFAULT,
                         seed: int = config.RANDOM_SEED, fmt: str = "wc48",
                         shootout_rates: dict[str, float] | None = None,
-                        host_gamma_frac: float = HOST_GAMMA_FRAC) -> pd.DataFrame:
+                        host_gamma_frac: float = HOST_GAMMA_FRAC,
+                        favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA) -> pd.DataFrame:
     fn = simulate_wc48 if fmt == "wc48" else simulate_wc32
     return fn(model, groups, tuple(hosts), n_sims=n_sims, seed=seed,
-              shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac)
+              shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac,
+              favorite_shrink_alpha=favorite_shrink_alpha)

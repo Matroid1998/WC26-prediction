@@ -1,0 +1,190 @@
+{
+  "round": 2,
+  "agent": "insight-strategist",
+  "timestamp": "2026-06-13T00:00:00+00:00",
+  "review": {
+    "face_validity_ok": true,
+    "leakage_flags": [
+      "No hard leakage. The era-correct market value (saison_id 2017 for WC2018, 2021 for WC2022) is the right fix and the engineer's spot-check that Norway no longer carries Romania's MV closes the most dangerous quality bug of round 1 - that bug was silently INFLATING ~17 teams' enrichment and any weight learned on it was garbage. Now backtest-audited (ablation -0.00106 rps when dropped), so market value is a real, gated feature.",
+      "2022 market values are saison_id 2021 (<= June 2022), ~5 months stale at the Nov-2022 cutoff. Acceptable and leakage-safe (strictly pre-tournament), but it slightly understates teams that spiked in value during 2022 (e.g. England's young core). Not actionable; note only.",
+      "POTENTIAL OVER-FITTING, not leakage: wc_deep_runs has the 2nd-largest positive prior weight (+0.13 net) while wc_ppg_shrunk is NEGATIVE (-0.04). These two are collinear (corr 0.68; wc_matches/deep corr 0.82). The ridge is splitting one WC-pedigree signal into a +count term and a -quality term. The +count term is a pure 'old glory' tally that is maximal for Brazil (7 deep runs since 1998, the single highest) and rewards it REGARDLESS of recent form. This is mechanically the Brazil artifact. It survived ablation because dropping the pair together costs rps, but the decomposition is unstable and not face-valid. Must be re-specified (see p-2-01).",
+      "n_players_ucl_qf, pct_peak_age, form_vs_elo_10 correctly EXCLUDED from the prior (they worsened mean_rps). For n_players_ucl_qf the cause is structural: it is NaN for any 2026 team whose squad page lacked clubs at crawl time and it is a hard 8-club binary cutoff - a continuous club-strength measure is the right replacement (p-2-02)."
+    ],
+    "calibration_note": "fig_calibration improved vs round 1: the mid bins (0.36 pred -> 0.42 emp, 0.46 -> 0.44) now hug the diagonal, and the top bin (0.60 pred -> 0.71 emp) is still mildly UNDERconfident at the very top. But the 0.27-0.30 bins now sit BELOW the diagonal (0.30 pred -> 0.25 emp), i.e. slightly OVERconfident in the lower-middle - the opposite of round 1. Net: GBM blend + xi retune flattened the systematic underconfidence into mild bin-to-bin noise on n=128. A SINGLE global temperature would no longer obviously help (the miscalibration is no longer monotone). The more valuable target is the CHAMPION-probability calibration: the modal champion's p_win is too high relative to how often the modal team actually wins (0/2 in backtest). That argues for shrinking the top of the champion distribution, not the match probabilities (see m-2-01, m-2-02).",
+    "overfitting_verdict": "The xi->0.02 / n0->96 runaway is a genuine over-fitting trap and the engineer was RIGHT to stop at the pre-registered xi=0.10/n0=32 optimum. Evidence it is over-fitting, not signal: (1) the 128-match backtest improves MONOTONICALLY toward the degenerate no-decay edge - a monotone-to-the-boundary curve with no interior optimum is the signature of fitting noise in a tiny eval set, not learning the true half-life; (2) the 2026 holdout (n=2123, the statistically honest set) prefers xi~0.15-0.20, the OPPOSITE direction; (3) n0=96 means the prior nearly OVERRIDES each team's own match data - that is not Bayesian shrinkage, it is replacing the data with a 12-feature ridge fit on ~40 teams. Recommendation: de-arbitrary the choice with a combined objective weighted toward the holdout (it has ~16x the sample), and add an explicit complexity guard (m-2-05). Do NOT chase the backtest edge.",
+    "notes": "Top-3 (Brazil .142, Argentina .125, Spain .112) is defensible on raw strength and the cluster of the right powers near the top passes the sniff test. The round-1 distortions are largely fixed: France 5.4->5.8%, Germany #12->#8 (3.1->4.2%), Netherlands 2.6->3.0%, USA #17->#10 (1.7->3.3%), and the AFC/CONMEBOL qualifying-inflated sides (Japan, and Colombia partly) dropped - exactly the xi-retune + WC-pedigree effects I predicted. England #4 (6.0%) over France #5 (5.8%) is within noise and defensible (England's market value and squad_caps_top11 are genuinely top-tier now; France's spine aged). Mexico #6 (5.7%) is a sane host lift given they play 2 of 3 group games at altitude (Azteca 2200m, Akron 1566m) - if anything it may be slightly UNDER-rated. The ONE thing that fails face validity is the MECHANISM behind Brazil-on-top, not its rank (see below)."
+  },
+  "brazil_verdict": "Brazil-on-top is PART signal, PART recurring artifact, and the model is currently weighted toward the artifact. Signal side: Brazil legitimately has the highest Elo-class strength, top-3 market value, and is genuinely a title contender - no serious model would leave them out of the top 3. Artifact side: the model made Brazil the RUNAWAY modal champion in 2018 (22.8% here) and 2022, and Brazil exited at QF both times while champions ranked #5 and #2. The driver is identifiable: wc_deep_runs (+0.13 prior weight, Brazil = the max) is a static historical-prestige tally that does not decay and does not capture that Brazil's KO record since 2002 is mediocre (no SF since 2002 in real life). Diagnosis: the model rewards Brazil for a 1958-2002 pedigree the wc_deep_runs window (1998+) partly launders in. The fix is NOT to delete Brazil's strength but to (a) re-specify WC pedigree as a single decayed/orthogonalized term so the +count artifact dies (p-2-01), (b) add a recent-vs-historical decline feature so a team coasting on reputation is shaded down (p-2-03), and (c) shrink the favorite in the champion distribution since the modal team empirically under-converts (m-2-01/m-2-02). After these I expect Brazil to stay top-3 but lose the runaway-modal status, with Spain/Argentina closing to within ~1 point - which is the correct, humbler shape."
+  ,
+  "prior_proposal_verdicts": [
+    {
+      "id": "p-1-01",
+      "name": "Historical (era-correct) squad market value for 2018/2022",
+      "verdict": "kept",
+      "evidence": "Implemented; 32/32 both backtest years, plus the engineer caught + fixed 17 wrong Transfermarkt ids (Norway had Romania's MV etc.), now 48/48 with 0 imputed. Backtest ablation: dropping market_value WORSENS mean_rps by 0.00106 - the single largest contributor of any feature. It is the strongest validated enrichment feature. Unambiguous keep."
+    },
+    {
+      "id": "p-1-02",
+      "name": "WC pedigree: shrunk WC-finals PPG + deep-run count since 1998",
+      "verdict": "kept",
+      "evidence": "Implemented and net-positive in ablation (wc_ppg_shrunk -0.00021, wc_deep_runs -0.00009 when dropped). KEEP THE FAMILY but flag for re-specification: the ridge gives wc_deep_runs +0.13 and wc_ppg_shrunk -0.04 (collinear sign-split), which is the proximate Brazil-artifact mechanism. Kept on metric, but see p-2-01 to fix the functional form."
+    },
+    {
+      "id": "p-1-03",
+      "name": "Squad experience (caps of spine) + peak-age share from Wikipedia squads",
+      "verdict": "split: squad_caps_top11 kept, pct_peak_age reverted",
+      "evidence": "squad_caps_top11 ablation -0.00016 (kept in PRIOR_FEATURES, +0.049 net effect, face-valid). pct_peak_age WORSENED mean_rps (+0.00005) and was excluded from the prior (column retained). The 24-29 hard window is too crude; revisit with a continuous age-curve form (folded into p-2-03)."
+    },
+    {
+      "id": "p-1-04",
+      "name": "Players at UCL-quarterfinal clubs (replaces ucl_finalists)",
+      "verdict": "reverted",
+      "evidence": "Implemented but EXCLUDED from the prior (ablation +0.00028, the worst of any new feature) and ucl_finalists_2024_25 disabled. Cause is structural: hard 8-club binary cutoff + NaN for teams whose squad page lacked clubs. Replace with a continuous UEFA-coefficient-weighted club-strength sum (p-2-02), which keeps the good idea (elite-club exposure) and fixes the conditioning."
+    },
+    {
+      "id": "p-1-05",
+      "name": "Penalty-shootout skill in simulator KO resolution",
+      "verdict": "kept",
+      "evidence": "Implemented (USE_SHOOTOUT_SKILL=ON). Strictly more realistic and costless: no effect on match RPS by construction, changed champion ranks by 0 in both backtests, +0.2-0.4pt for shootout-strong sides in 2026. Kept as a no-downside realism upgrade. Inconclusive on the title metric but correctly retained."
+    },
+    {
+      "id": "p-1-06",
+      "name": "Opponent-Elo-adjusted form (SoS-corrected last-10)",
+      "verdict": "reverted",
+      "evidence": "Implemented (form_vs_elo_10) but EXCLUDED from the prior (ablation +0.00009). Likely ridge collinearity with elo and form_ppg_10. The idea is still right (Japan/Colombia rode soft schedules); needs to REPLACE form_ppg_10 rather than be added alongside it, and/or be residualized vs elo (see m-2-03). Column retained, one-line revivable."
+    },
+    {
+      "id": "p-1-07",
+      "name": "2026 venue travel + altitude exposure (simulator multiplier)",
+      "verdict": "inconclusive (not implemented this round)",
+      "evidence": "Not in implemented_proposal_ids. Engineer flagged it as the better path than the underpowered host_gamma_frac. Re-proposed, now scoped to a tight, literature-capped altitude-only multiplier since the schedule confirms only Azteca (2200m) and Akron (1566m) clear the threshold (p-2-05)."
+    },
+    {
+      "id": "p-1-08",
+      "name": "Coach tournament pedigree (ordinal) + tenure",
+      "verdict": "inconclusive (not implemented this round)",
+      "evidence": "Not implemented. The binary coach flags currently carry ~0 / slightly negative weight (coach_wc_experience -0.02 net, coach_major_experience ~0). Deprioritized this round in favor of the Brazil/calibration fixes; can revisit if a resolution upgrade is cheap."
+    },
+    {
+      "id": "p-1-09",
+      "name": "Market-value concentration (top-3 share)",
+      "verdict": "inconclusive (not implemented this round)",
+      "evidence": "Not implemented (was low priority). Now more attractive because the era-correct per-player TM values exist for all 3 snapshots, making it backtestable. Re-proposed as p-2-04, reframed as star-dependency/fragility."
+    }
+  ],
+  "proposals": [
+    {
+      "id": "p-2-01",
+      "name": "Re-specify WC pedigree as ONE orthogonalized, recency-weighted term (kills the wc_deep_runs Brazil artifact)",
+      "rationale": "The current prior splits WC pedigree into wc_deep_runs (+0.13, pure old-glory count, maximal for Brazil) and wc_ppg_shrunk (-0.04) - a collinear sign-flip that is the mechanical driver of Brazil being the runaway modal champion that flamed out in both backtests. Collapse the family into a single, interpretable, recency-weighted performance term so reputation cannot accumulate undecayed. This directly attacks the #1 open question without throwing away the genuine tournament-regime signal.",
+      "source": "derive from data/interim/results_raw.parquet (tournament=='FIFA World Cup', 448 rows since 1998) - zero crawl",
+      "fetch_hint": "derive-from-existing",
+      "feature_spec": "wc_pedigree_decayed = shrunk mean over WC-finals matches before as_of of (points - 1.3) weighted by exp(-0.15*(as_of_year - match_year)), Beta-style shrink with n0=8 toward 0. Then in strength.py REPLACE the trio {wc_ppg_shrunk, wc_deep_runs, wc_matches_since98} in PRIOR_FEATURES with this single column (keep the old columns registered/disabled for one-line revert). Test one ablation: with vs without, and confirm wc_deep_runs's raw +0.13 weight is gone.",
+      "expected_effect": "Brazil's prior shrinks modestly (its 2002-era deep runs decay, its mediocre recent KO record dominates), France/Argentina/Spain roughly hold (recent KO success). Target: Brazil loses runaway-modal status, mean_rps neutral-to-better (-0.000 to -0.001) because we remove a collinear over-fit. Crucially improves backtest CHAMPION-RANK realism (Brazil should no longer be #1 by a mile in 2018/2022).",
+      "leakage_check": "yes - pure aggregation over WC matches strictly before as_of; year-decay uses as_of_year only.",
+      "priority": "high"
+    },
+    {
+      "id": "p-2-02",
+      "name": "UEFA-coefficient-weighted elite-club exposure (continuous replacement for the reverted n_players_ucl_qf)",
+      "rationale": "n_players_ucl_qf was reverted (hard 8-club binary, NaN-prone). Replace with a CONTINUOUS measure: sum over each squad player of the UEFA 5-year club coefficient of their club. This captures elite-intensity-football exposure on a smooth scale across ~470 ranked clubs instead of a 0/1 at the QF line, is far better conditioned for the ridge, and correctly down-weights players at non-elite/Saudi clubs (e.g. Al-Hilal) without a manual list. Backtestable for all three snapshots: the kassiesa archive has 2018, 2022 and 2026 club rankings, and squads_{year}.json already carries each player's club_display.",
+      "source": "https://kassiesa.net/uefa/data/method5/trank2026.html , .../trank2018.html , .../trank2022.html - VERIFIED LIVE via the project src/common/http.fetch (WebFetch 403s like Transfermarkt, but http.fetch returned 129KB/102KB/100KB pages containing 'Real Madrid'/'Bayern'; the per-club table is parseable: rank, country, 5 yearly coefs, total coef, club name, ~470 clubrows each).",
+      "fetch_hint": "requests (via src/common/http.fetch with source tag) + bs4 over tr.clubline rows -> {club: total_coef} per year; join to squads_{year}.json on club_display with a small canonicalization map (kassiesa 'Real Madrid' vs display 'Real Madrid'; 'Internazionale'->'Inter Milan' etc.)",
+      "feature_spec": "squad_club_coef = mean over the squad's players of the UEFA 5yr coefficient of their club (0 for clubs absent from the ranking, e.g. Liga MX / Saudi / MLS). Optionally squad_club_coef_top11 = same over the 11 highest-coef players. Replaces n_players_ucl_qf; market_value will absorb some of its variance, so test ablation.",
+      "expected_effect": "positive, better-conditioned than n_players_ucl_qf; should help European powers with deep elite-club cores (England, Germany, Portugal) and slightly fade sides whose stars play in weaker leagues. Target mean_rps -0.0005 to -0.0015 since it is now backtestable and continuous; net effect should be face-valid (positive) unlike the reverted binary.",
+      "leakage_check": "yes - the 5yr coefficient for the {year} ranking is fixed BEFORE that season starts (UEFA publishes pre-season), strictly before the June/Nov as_of; club rosters from pre-tournament squad pages. Engineer should fetch trank{2017 or 2018}, trank2022, trank2026 and confirm the publication date precedes the cutoff.",
+      "priority": "high"
+    },
+    {
+      "id": "p-2-03",
+      "name": "Trajectory / recent-vs-historical decline feature (Elo slope over 4 years)",
+      "rationale": "The Brazil failure mode is a team coasting on reputation while its true level slips. A momentum/decline term - is the team rising or fading relative to its own recent past - separates genuine current contenders from prestige holdovers. Argentina 2022 was rising into the tournament; Brazil 2018/2022 were flattish-to-fading off a high base. This is the cleanest single feature to give the model a way to NOT reward a declining giant, and it is fully backtestable.",
+      "source": "derive from data/interim/elo_matches.parquet (per-match pre-Elo already computed) - zero crawl",
+      "fetch_hint": "derive-from-existing",
+      "feature_spec": "elo_trend_48m = (team's Elo at as_of) - (team's Elo 48 months before as_of), using the online Elo series; also peak_gap = max Elo in the prior 96 months minus current Elo (positive = team is below its own recent peak = fading). Add elo_trend_48m to PRIOR_FEATURES; test peak_gap separately (expected NEGATIVE sign - bigger gap below peak = weaker now).",
+      "expected_effect": "elo_trend_48m positive (rising teams over-perform their static rating), peak_gap negative. Should shade declining giants (Brazil, Belgium's golden gen, post-peak France) down and lift rising sides (Spain's young core, Morocco). Target mean_rps -0.0005 to -0.0015 and, importantly, better champion-rank realism in backtests by penalizing the static-prestige inflation.",
+      "leakage_check": "yes - Elo at and before as_of only; online Elo is leakage-free by construction (each rating uses only prior matches).",
+      "priority": "high"
+    },
+    {
+      "id": "p-2-04",
+      "name": "Squad value concentration: top-3 player share of squad market value (star-dependency vs depth)",
+      "rationale": "Now backtestable: era-correct per-player TM values exist for 2018/2022/2026 after p-1-01. Seven-game tournaments punish top-heavy squads (one injury/suspension or a man-marked star) and reward depth. Two equal-total-value squads can have very different title equity. Complements market value (level) with shape.",
+      "source": "derive from the per-player value rows in data/raw/transfermarkt/ cached kader/startseite HTML (already fetched for p-1-01 across the three eras); fallback the existing fetch_transfermarkt.py saison_id crawler",
+      "fetch_hint": "derive-from-existing (parse the cached TM squad tables the round-2 crawler already produced); emit mv_top3_share into squad_values_{year}.json alongside market_value_eur_m",
+      "feature_spec": "mv_top3_share = sum(top 3 player values) / sum(all listed player values); NaN (imputed) where market_value was imputed. Treat as exploratory: add to PRIOR_FEATURES only if backtest ablation shows mean_rps does not worsen.",
+      "expected_effect": "negative coefficient expected (concentration = fragility); magnitude uncertain/small. Likely shades top-heavy sides (Portugal/Egypt-type star-led squads) slightly; rewards balanced squads (France, Spain, England). Keep only if it earns its place in ablation.",
+      "leakage_check": "yes - the same era-correct pre-tournament valuations used by p-1-01; strictly pre-as_of.",
+      "priority": "medium"
+    },
+    {
+      "id": "p-2-05",
+      "name": "2026 altitude exposure as a capped, literature-justified simulator multiplier (Mexico-City/Guadalajara only)",
+      "rationale": "Confirmed via the live group-stage schedule pages: only Estadio Azteca (2200m) and Estadio Akron (1566m) clear the altitude threshold among 16 venues. Mexico plays 2 of its 3 group games there and is the only altitude-acclimatized major; CONMEBOL-altitude sides (ECU, COL, BOL) and Liga-MX-heavy squads are partially acclimatized. Non-acclimatized teams lose measurable output at >=1500m (documented in CONMEBOL qualifying). This is a 2026-specific edge invisible to any backtest, so cap it at a prior rather than fitting it.",
+      "source": "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_Group_A ... _Group_L - VERIFIED LIVE (Group A returns per-match date/kickoff/stadium/city, e.g. 'Jun 11 Mexico v South Africa, Estadio Azteca, Mexico City'; 'Estadio Akron, Zapopan'); altitude from a hardcoded 16-venue dict (Azteca 2200m, Akron 1566m, all others <500m).",
+      "fetch_hint": "bs4 over the 12 group pages -> data/interim/wc2026_match_venues.json keyed by match; hardcode venue altitude",
+      "feature_spec": "In simulate.py only (NOT a team strength feature): for a match at altitude>=1500m, multiply the NON-acclimatized side's attack rate by a fixed factor in [0.95, 0.98] (acclimatized = MEX, or CONMEBOL-altitude {ECU,COL,BOL}, or squad-majority Liga MX). Cap at 0.97 (literature midpoint); do not tune on backtest data.",
+      "expected_effect": "Mexico +0.3-0.6pt p_win (their group opponents shaded at Azteca/Akron); small KO-path realism gain. Near-zero elsewhere. Deliberately conservative.",
+      "leakage_check": "yes - schedule is a fixed pre-tournament fact; venues/altitude are static. NOT backtestable (2018 Russia / 2022 Qatar were compact, sea-level hosts), hence the hard cap.",
+      "priority": "medium"
+    },
+    {
+      "id": "p-2-06",
+      "name": "Knockout-stage performance split: a separate KO-regime adjustment to attack/defense for tournament matches",
+      "rationale": "Group-stage and knockout football are different regimes (lower-scoring, more cautious, favorite-conversion lower). The simulator currently uses one set of rates everywhere. Several teams have a persistent group-strong / KO-weak signature (Brazil, Belgium, Mexico's '7th-game curse' - 7 straight R16 exits). A small KO-specific shrinkage toward the field would damp the favorite's group-stage dominance bleeding into title odds.",
+      "source": "derive from data/interim/results_raw.parquet WC + continental KO matches since 1998 (label KO vs group by tournament round; for WC, matches after the group window of each edition)",
+      "fetch_hint": "derive-from-existing",
+      "feature_spec": "ko_overperformance = shrunk (KO points-above-Elo-expectation) per team across WC+continental KO matches since 1998. Apply in simulate.py as a small additive nudge to att/defw ONLY for KO matches (cap the magnitude). Backtest-gate the cap on 2018/2022.",
+      "expected_effect": "shades persistent KO-underperformers (Brazil, Mexico, England historically) down in the bracket while leaving group survival high; rewards KO-clutch sides (Argentina, Croatia, France). Target: better champion-rank realism, mean_rps neutral.",
+      "leakage_check": "yes - KO matches strictly before as_of; round labels derive from the existing tournament/date structure.",
+      "priority": "medium"
+    },
+    {
+      "id": "p-2-07",
+      "name": "Heat/kickoff-time output dampener for hot afternoon US venues (2026 simulator modifier, low priority)",
+      "rationale": "97 of 104 matches face performance-impairing heat; afternoon kickoffs in Dallas/Houston/KC/Monterrey can exceed 32C, which slows players and tends to compress scoring/favorite edge. This is a 2026-specific factor, but it is diffuse (most teams hit it at some point), several stadiums have AC/roofs (Dallas, Houston, Atlanta), and FIFA shifted some kickoffs - so the signal is weak and easily over-engineered. Lowest priority; include only if cheap.",
+      "source": "https://www.climatecentral.org/climate-matters/world-cup-matches (per-match heat-likelihood) and the same group-stage schedule pages for kickoff time + city; VERIFIED LIVE via WebSearch (Climate Central, AccuWeather, Al Jazeera coverage).",
+      "fetch_hint": "requests/bs4 + the venue/kickoff table from p-2-05; or a hardcoded city x kickoff-slot heat dict",
+      "feature_spec": "In simulate.py only: for an open-air venue with afternoon kickoff and city-mean-high>=32C, apply a small uniform total-goals dampener (e.g. lambda*0.98 both sides) that slightly compresses score margins (favors underdogs marginally). Cap hard; do not tune.",
+      "expected_effect": "very small, mildly compresses favorite edge in hot afternoon matches. Largely a realism/robustness add, not an rps mover. Skip if it complicates the simulator.",
+      "leakage_check": "yes - schedule + climatology are fixed pre-tournament facts; NOT backtestable, hence hard cap.",
+      "priority": "low"
+    }
+  ],
+  "model_change_proposals": [
+    {
+      "name": "m-2-01: Champion-distribution favorite shrinkage (post-hoc power transform on p_win)",
+      "rationale": "The single most important change. The model's modal champion has gone 0/2 in backtests (Brazil 22.8% in 2018, modal in 2022; actual champs #5/#2). The match model is reasonably calibrated; the over-confidence lives in the SIMULATED champion distribution, where small per-match favorite edges compound over 7 games into an inflated favorite. Fix: apply a temperature/power transform p_win_adj proportional to p_win^t with t in (0.6, 1.0), renormalized over the 48 teams, with t tuned on the 2018+2022 champion RPS. Expect t~0.8 to flatten Brazil's runaway while preserving ordering, and to improve backtest champion-rank of the actual winner.",
+      "priority": "high"
+    },
+    {
+      "name": "m-2-02: Add per-match knockout draw-inflation / lower scoring in KO sims",
+      "rationale": "An alternative/complement to m-2-01 that fixes the cause not the symptom: KO matches are lower-scoring and more variance-driven than the friendly/qualifier-fit rates imply, which mechanically helps underdogs and damps the compounding favorite edge. Scale lambda down by a small factor (e.g. 0.92) for KO matches in the simulator and re-check backtest champion-rank. Tune the factor on 2018/2022.",
+      "priority": "high"
+    },
+    {
+      "name": "m-2-03: Resolve the form-feature collinearity churn before adding more features",
+      "rationale": "form_ppg_10 still carries the largest NEGATIVE prior weight (-0.10) while gf_rate_10 is positive - pure collinearity, and now wc_deep_runs(+)/wc_ppg_shrunk(-) shows the same pathology. Either residualize the form/WC blocks against elo before the ridge, or raise RIDGE_ALPHA (currently 1.0) until signs stabilize, or drop the near-duplicate (form_ppg_comp_10 already excluded). Until attributions are stable we cannot read which new feature helps - this gates the value of p-2-01/02/03.",
+      "priority": "high"
+    },
+    {
+      "name": "m-2-04: Replace form_ppg_10 with form_vs_elo_10 rather than adding alongside",
+      "rationale": "form_vs_elo_10 (p-1-06) was reverted because it was ADDED next to the collinear form_ppg_10. The SoS-corrected version is the theoretically correct one (beating Myanmar != beating France). Swap it IN for form_ppg_10 and re-ablate; this should fix the AFC/CONMEBOL schedule inflation without the collinearity penalty.",
+      "priority": "medium"
+    },
+    {
+      "name": "m-2-05: De-arbitrary xi/n0 with a sample-weighted combined objective + complexity guard",
+      "rationale": "The backtest wants xi->0.02/n0->96 (over-fit to 128 matches); the holdout wants xi~0.15-0.20 (n=2123). Pre-registering a stop was correct but ad hoc. Replace with a combined objective: minimize w_h*holdout_rps + w_b*backtest_rps with w_h:w_b ~ sample-size-proportional (e.g. 4:1), and add a penalty/floor so n0 cannot exceed the median team's effective match count (otherwise the prior overrides the data). This removes the arbitrariness and structurally blocks the runaway.",
+      "priority": "medium"
+    },
+    {
+      "name": "m-2-06: Give the GBM a scoreline path so its blend edge reaches title probabilities",
+      "rationale": "The GBM blend (w=0.45) improves match RPS (0.16811->0.16540) but the SIMULATOR is pure DC, so none of that edge reaches p_win. Lowest-effort fix: invert the blended (H,D,A) into an effective lambda pair (solve the 2-param DC scoreline that reproduces the blended outcome probs) and feed those rates to the sim - so the champion distribution inherits the blend's calibration gain. Medium effort but it is the only way the blend's documented gain shows up in the headline numbers.",
+      "priority": "medium"
+    }
+  ],
+  "insights_markdown": "## Round 2 read\n\n**Headline.** Brazil (14.2%) > Argentina (12.5%) > Spain (11.2%), then a clear gap to England/France/Mexico (5.7-6.0%). The round-1 distortions I flagged are largely repaired: France, Germany (#12->#8), Netherlands and USA (#17->#10) all rose with the xi=0.30->0.10 retune, the AFC/CONMEBOL qualifying-inflated sides fell out of the top 10, and the era-correct market value (plus the engineer's catch of 17 wrong Transfermarkt ids - Norway literally carried Romania's squad value) makes the strongest enrichment feature trustworthy for the first time. mean_rps 0.21407->0.21063 (beats the 0.002 gate) on a credible baseline. The pipeline is now genuinely good.\n\n**The one thing that is wrong is the mechanism behind Brazil, not its rank.** Brazil belongs in the top 3 on raw strength. But it is the *runaway modal* champion (14.2% vs Spain 11.2%, with the gap widening through the bracket), and that exact signature lost in both backtests (modal both times, QF exits both times; actual champs #5 and #2). The feature-effects chart exposes the cause: wc_deep_runs carries the 2nd-largest positive prior weight (+0.13) and is *maximal for Brazil* (7 deep WC runs since 1998), while its collinear partner wc_ppg_shrunk goes negative (-0.04). The ridge has turned WC pedigree into an undecayed prestige tally - the model is rewarding Brazil for glory it has not delivered in knockouts since 2002. This is over-fit, not signal.\n\n**Three fixes, all backtestable, all cheap.** (1) p-2-01 collapses the WC-pedigree trio into ONE recency-decayed term so prestige cannot accumulate undecayed - kills the wc_deep_runs artifact directly. (2) p-2-03 adds an Elo-trend / below-peak feature so a fading giant gets shaded down and a rising side (Spain's young core, Argentina-2022-style momentum) gets lifted. (3) m-2-01 shrinks the favorite in the *champion* distribution (p_win^~0.8) because the model is well-calibrated at match level but the simulator compounds small edges into an inflated favorite - which is precisely why the modal team keeps losing. I'd run all three and expect Brazil to remain top-3 but cede the runaway status, with Spain and Argentina closing to within ~1 point. That humbler shape is the correct one.\n\n**Best new feature this round: UEFA-coefficient-weighted club exposure (p-2-02).** The reverted n_players_ucl_qf had the right idea (elite-football exposure) but a broken form (binary 8-club cutoff, NaN-prone). I verified the kassiesa.net coefficient archive is live and reachable through the project's own HTTP layer for 2018/2022/2026 (~470 ranked clubs each), and the squads JSON already carries every player's club. Summing players' club coefficients gives a smooth, backtestable strength signal that correctly ignores Al-Hilal/MLS/Liga-MX players - a clean upgrade.\n\n**Overfitting watch.** The engineer was right to stop the xi->0.02/n0->96 runaway. A curve that improves monotonically to the boundary of a 128-match eval, while the 2123-match holdout pulls the other way, is fitting noise. m-2-05 proposes a sample-weighted combined objective + an n0 cap (prior must not exceed the median team's data) so the choice is principled and the runaway is structurally impossible.\n\n**Hosts / 2026 specifics.** Mexico #6 (5.7%) is a sane-to-slightly-low host lift: the schedule confirms they play 2 of 3 group games at altitude (Azteca 2200m, Akron 1566m) and are the only acclimatized major - p-2-05 is a tightly capped, altitude-only simulator modifier (the ONLY two venues clearing 1500m). USA #10 (3.3%, up from #17) is now plausible. Heat (p-2-07) is real but diffuse and AC/roof-mitigated - lowest priority.\n\n**Who wins WC2026?** On current numbers Brazil, but I do not trust the *margin* - it is built on the prestige artifact. My read: the true contender tier is Brazil / Argentina / Spain within ~3 points of each other, and after the round-3 fixes I expect that to tighten to within ~1 point with **Spain** the most likely to emerge as the genuine value pick (youngest peak-age core, deep elite-club spine, rising Elo trend, no KO-choke history) - while Brazil's headline number deflates. For now the model's pick is Brazil (14.2% p_win) and I cite the backtest champion-rank record (modal team 0/2) as the reason to treat that number as a ceiling, not a forecast.\n\n**Round 3 targets, in order:** p-2-01 (kill the wc_deep_runs artifact) + m-2-01 (favorite shrinkage) + m-2-03 (stabilize collinearity) first - they fix the headline credibility problem; then p-2-02 (club coefficient) + p-2-03 (Elo trend) to squeeze mean_rps; then m-2-04 (swap in SoS form). Re-check that the actual backtest champions' ranks improve, not just mean_rps."
+  ,
+  "predicted_winner": "Brazil (model modal, 14.2% p_win) - but treated as a ceiling, not a forecast; my analyst pick post-fixes is Spain",
+  "stop_recommendation": false
+}

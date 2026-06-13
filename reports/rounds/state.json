@@ -1,22 +1,53 @@
 {
-  "last_completed_round": 1,
-  "rounds_done": [
-    1
-  ],
-  "best_round": 1,
-  "best_mean_rps": 0.21407,
+  "last_completed_round": 4,
+  "rounds_done": [1, 2, 3, 4],
+  "converged": true,
+  "convergence_round": 4,
+  "stop_reason": "mean_rps plateau: 0.21407 (r1) -> 0.21063 (r2) -> 0.21055 (r3), two consecutive sub-0.002 rounds (workflow early-stop trigger). Agent 2 set stop_recommendation=true after round 3. Phase 4 synthesis locked the best config and produced the full-bracket prediction.",
+  "best_round": 4,
+  "best_mean_rps": 0.21055,
   "best_config": {
-    "model": "dixon_coles",
-    "shrink_n0": 12.0,
-    "xi": 0.3,
-    "gbm": false
+    "model": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage",
+    "xi_per_year": 0.10,
+    "shrink_n0": 32.0,
+    "ridge_alpha": 2.0,
+    "gbm_enabled": true,
+    "gbm_blend_w": 0.45,
+    "host_gamma_frac": 0.65,
+    "favorite_shrink_alpha": 1.0,
+    "use_shootout_skill": true,
+    "prior_features": [
+      "elo", "form_ppg_10", "gf_rate_10", "ga_rate_10", "matches_24m",
+      "market_value_eur_m", "squad_avg_age", "coach_wc_experience",
+      "coach_major_experience", "squad_caps_top11",
+      "wc_pedigree_decayed", "squad_club_coef", "elo_trend_48m"
+    ]
+  },
+  "synthesis": {
+    "kept": ["wc_pedigree_decayed", "squad_club_coef", "elo_trend_48m", "RIDGE_ALPHA=2.0"],
+    "host_gamma_frac": 0.65,
+    "host_gamma_effect": "Mexico #4 (6.0%) -> #7 (4.4%); backtest mean_rps unchanged at 0.21055 across the 0.4-1.0 sweep",
+    "favorite_shrink_alpha": "reverted 0.85 -> 1.0 (uniform shrink worsens backtest champion log-loss); 0.85 retained only as a sensitivity check",
+    "ablation_decision": "baseline (both squad_club_coef and elo_trend_48m ON) is the best-mean-RPS config (0.21055); dropping either worsens mean_rps (+0.00003 / +0.00005)"
+  },
+  "final_prediction": {
+    "champion": "Brazil",
+    "champion_p_win": 0.1452,
+    "final": ["Brazil", "Spain"],
+    "semifinalists": ["Brazil", "Spain", "France", "Argentina"],
+    "top3": [["Brazil", 0.1452], ["Argentina", 0.1238], ["Spain", 0.1086]],
+    "mexico_corrected": {"rank": 7, "p_win": 0.0444}
+  },
+  "backtest": {
+    "mean_rps": 0.21055,
+    "mean_champ_log_loss": 2.44076,
+    "wc2018": {"rps": 0.20611, "actual": "France", "rank": 5},
+    "wc2022": {"rps": 0.21499, "actual": "Argentina", "rank": 2}
   },
   "history": [
-    {
-      "round": 1,
-      "mean_rps": 0.21407,
-      "log_loss": 1.03874,
-      "top1": "Argentina"
-    }
+    {"round": 1, "mean_rps": 0.21407, "log_loss": 1.03874, "top1": "Argentina"},
+    {"round": 2, "mean_rps": 0.21063, "top1": "Brazil"},
+    {"round": 3, "mean_rps": 0.21055, "top1": "Brazil"},
+    {"round": 4, "mean_rps": 0.21055, "top1": "Brazil", "note": "synthesis: host_gamma_frac=0.65, alpha->1.0, full bracket prediction"}
   ]
 }

@@ -24,12 +24,26 @@ from ..features import build_match_table, build_team_features
 from ..features.build_team_features import tournament_fixture
 from . import metrics
 from .match_model import DixonColesModel, GBMModel, blend
-from .simulate import simulate_tournament, shootout_rates_from_features
+from .simulate import (simulate_tournament, shootout_rates_from_features,
+                       FAVORITE_SHRINK_ALPHA, HOST_GAMMA_FRAC)
 from .strength import shrink_to_prior, SHRINK_N0
 
 SUMMARY_PATH = config.PROCESSED / "backtest_summary.json"
 
 ACTUAL_CHAMPION = {2018: "France", 2022: "Argentina"}
+
+
+def _champion_scores(table: pd.DataFrame, actual: str) -> dict:
+    """Champion-distribution scores: log-loss and Brier of the title outcome
+    (1-of-N indicator) — the metric the favorite-shrinkage alpha targets."""
+    t = table.set_index("team")["p_win"]
+    p = t.to_numpy(dtype=float)
+    p = p / p.sum() if p.sum() > 0 else p
+    idx = list(t.index).index(actual)
+    p_act = float(np.clip(p[idx], 1e-12, 1.0))
+    y = np.zeros_like(p); y[idx] = 1.0
+    return {"champ_log_loss": round(-np.log(p_act), 5),
+            "champ_brier": round(float(np.sum((p - y) ** 2)), 5)}
 
 
 def finals_matches_with_features(year: int) -> pd.DataFrame:
@@ -45,7 +59,9 @@ def finals_matches_with_features(year: int) -> pd.DataFrame:
 
 
 def backtest_year(year: int, n_sims: int = config.N_SIMS_DEFAULT,
-                  seed: int = config.RANDOM_SEED) -> dict:
+                  seed: int = config.RANDOM_SEED,
+                  favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
+                  host_gamma_frac: float = HOST_GAMMA_FRAC) -> dict:
     from .train import GBM_ENABLED, GBM_BLEND_W   # late import (round toggles)
 
     as_of = config.WC_ASOF[year]
@@ -66,12 +82,15 @@ def backtest_year(year: int, n_sims: int = config.N_SIMS_DEFAULT,
     hosts = tuple(fx["_meta"]["hosts"])
     table = simulate_tournament(model, fx["groups"], hosts,
                                 n_sims=n_sims, seed=seed, fmt="wc32",
-                                shootout_rates=shootout_rates_from_features(tf))
+                                shootout_rates=shootout_rates_from_features(tf),
+                                host_gamma_frac=host_gamma_frac,
+                                favorite_shrink_alpha=favorite_shrink_alpha)
 
     actual = ACTUAL_CHAMPION[year]
     ranked = table.reset_index(drop=True)
     rank = int(ranked.index[ranked["team"] == actual][0]) + 1
     p_actual = float(ranked.loc[ranked["team"] == actual, "p_win"].iloc[0])
+    champ = _champion_scores(table, actual)
 
     # ---- match-level scoring on the real finals -------------------------
     wc = finals_matches_with_features(year)
@@ -92,30 +111,44 @@ def backtest_year(year: int, n_sims: int = config.N_SIMS_DEFAULT,
         "brier": scores["brier"], "accuracy": scores["accuracy"],
         "actual": actual, "champion_prob_rank_of_actual": rank,
         "p_win_actual": round(p_actual, 4),
+        "champ_log_loss": champ["champ_log_loss"], "champ_brier": champ["champ_brier"],
+        "favorite_shrink_alpha": favorite_shrink_alpha,
         "top5": ranked["team"].head(5).tolist(),
         "top5_p": [round(float(x), 4) for x in ranked["p_win"].head(5)],
     }
     print(f"[backtest] {year}: rps={out['rps']} ll={out['log_loss']} "
           f"acc={out['accuracy']} | {actual} rank={rank} p={p_actual:.3f} "
-          f"| top5={out['top5']}")
+          f"champLL={champ['champ_log_loss']} | top5={out['top5']}")
     return out
 
 
-def run(n_sims: int = config.N_SIMS_DEFAULT, seed: int = config.RANDOM_SEED) -> dict:
+def run(n_sims: int = config.N_SIMS_DEFAULT, seed: int = config.RANDOM_SEED,
+        favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
+        host_gamma_frac: float = HOST_GAMMA_FRAC) -> dict:
     years = {}
     for year in config.BACKTEST_YEARS:
-        years[f"wc{year}"] = backtest_year(year, n_sims=n_sims, seed=seed)
+        years[f"wc{year}"] = backtest_year(
+            year, n_sims=n_sims, seed=seed,
+            favorite_shrink_alpha=favorite_shrink_alpha,
+            host_gamma_frac=host_gamma_frac)
     from .match_model import XI_PER_YEAR
     from .train import GBM_ENABLED, GBM_BLEND_W
     summary = {
         "wc2018": years["wc2018"], "wc2022": years["wc2022"],
         "mean_rps": round(float(np.mean([years[k]["rps"] for k in years])), 5),
+        "mean_champ_log_loss": round(float(np.mean(
+            [years[k]["champ_log_loss"] for k in years])), 5),
+        "mean_champ_brier": round(float(np.mean(
+            [years[k]["champ_brier"] for k in years])), 5),
         "params": {"xi_per_year": XI_PER_YEAR, "shrink_n0": SHRINK_N0,
                    "gbm_enabled": GBM_ENABLED,
-                   "gbm_blend_w": GBM_BLEND_W if GBM_ENABLED else 0.0},
+                   "gbm_blend_w": GBM_BLEND_W if GBM_ENABLED else 0.0,
+                   "favorite_shrink_alpha": favorite_shrink_alpha,
+                   "host_gamma_frac": host_gamma_frac},
     }
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"[backtest] mean_rps={summary['mean_rps']} -> {SUMMARY_PATH}")
+    print(f"[backtest] mean_rps={summary['mean_rps']} "
+          f"mean_champ_LL={summary['mean_champ_log_loss']} -> {SUMMARY_PATH}")
     return summary
 
 

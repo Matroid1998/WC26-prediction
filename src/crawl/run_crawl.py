@@ -15,7 +15,7 @@ import sys
 import traceback
 
 from . import (fetch_results, fetch_wc2026, fetch_coaches, fetch_ucl_finals,
-               fetch_transfermarkt, fetch_wc_squads, fetch_ucl_qf)
+               fetch_transfermarkt, fetch_wc_squads, fetch_ucl_qf, fetch_uefa_coef)
 
 # (name, module, mandatory)
 CRAWLERS = [
@@ -25,6 +25,7 @@ CRAWLERS = [
     ("ucl_finals", fetch_ucl_finals, False),
     ("wc_squads", fetch_wc_squads, False),     # round 2 (p-1-03/p-1-04)
     ("ucl_qf", fetch_ucl_qf, False),           # round 2 (p-1-04)
+    ("uefa_coef", fetch_uefa_coef, False),     # round 3 (p-2-02)
     ("transfermarkt", fetch_transfermarkt, False),
 ]
 

@@ -420,6 +420,150 @@ def _b_form_vs_elo_10(ctx: Context) -> pd.Series:
 
 
 # ---------------------------------------------------------------------------
+# Round-3 builders (Agent-2 proposals p-2-01..p-2-04)
+# ---------------------------------------------------------------------------
+WC_PEDIGREE_DECAY = 0.15   # per-year exp decay so reputation cannot accumulate
+WC_PEDIGREE_N0 = 8.0       # Beta-style shrinkage toward 0 (no-history -> 0)
+WC_PEDIGREE_BASELINE = 1.3  # points-per-match a generic side earns at a WC
+
+
+def _b_wc_pedigree_decayed(ctx: Context) -> pd.Series:
+    """p-2-01: ONE recency-weighted WC-finals performance term.
+
+    Collapses the collinear {wc_ppg_shrunk, wc_deep_runs, wc_matches_since98}
+    trio into a single interpretable signal so prestige cannot accumulate
+    undecayed (the wc_deep_runs Brazil artifact). For each WC-finals match
+    before as_of we take (points - 1.3) — performance above a generic side —
+    weighted by exp(-0.15*(as_of_year - match_year)), and shrink the weighted
+    mean toward 0 with pseudo-count n0=8. A team coasting on 2002-era runs
+    decays toward 0; a recent over-performer stays positive."""
+    long = _wc_long(ctx)
+    if not len(long):
+        return pd.Series(0.0, index=pd.Index(ctx.teams))
+    as_of_year = pd.Timestamp(ctx.as_of).year
+    w = np.exp(-WC_PEDIGREE_DECAY * (as_of_year - long["year"].to_numpy()))
+    excess = long["points"].to_numpy() - WC_PEDIGREE_BASELINE
+    tmp = pd.DataFrame({"team": long["team"].to_numpy(),
+                        "wnum": w * excess, "wden": w})
+    agg = tmp.groupby("team")[["wnum", "wden"]].sum()
+    out = {}
+    for t in ctx.teams:
+        if t in agg.index:
+            num, den = float(agg.loc[t, "wnum"]), float(agg.loc[t, "wden"])
+        else:
+            num, den = 0.0, 0.0
+        out[t] = num / (den + WC_PEDIGREE_N0)   # shrink toward 0
+    return pd.Series(out)
+
+
+def _b_squad_club_coef(ctx: Context) -> pd.Series:
+    """p-2-02: mean UEFA 5yr coefficient of each squad player's club.
+
+    Continuous elite-club exposure replacing the reverted binary n_players_ucl_qf.
+    Clubs absent from the kassiesa ranking (Liga MX / Saudi / MLS / domestic-only)
+    contribute 0 — the intended signal (no elite-European exposure). Imputed
+    (NaN) only when the coefficient file is missing for this snapshot OR the
+    squad has no club info."""
+    from ..crawl.fetch_uefa_coef import norm_club
+    year = _wc_year_for_asof(ctx.as_of)
+    squads = _squads_for_asof(ctx)
+    coef_all = _json_or_empty(config.INTERIM / "uefa_club_coef.json") or {}
+    coefs = coef_all.get(str(year), {}) if isinstance(coef_all, dict) else {}
+    if not coefs or not squads:
+        return pd.Series(np.nan, index=pd.Index(ctx.teams))
+    out = {}
+    for t in ctx.teams:
+        players = squads.get(t, {}).get("players", [])
+        clubs = [p.get("club_display") for p in players if p.get("club_display")]
+        if not clubs:
+            out[t] = np.nan
+            continue
+        out[t] = float(np.mean([coefs.get(norm_club(c), 0.0) for c in clubs]))
+    return pd.Series(out)
+
+
+def _b_squad_club_coef_top11(ctx: Context) -> pd.Series:
+    """p-2-02 variant: mean coefficient over the 11 highest-coef players (the
+    elite spine), disabled by default — kept for one-line revival."""
+    from ..crawl.fetch_uefa_coef import norm_club
+    year = _wc_year_for_asof(ctx.as_of)
+    squads = _squads_for_asof(ctx)
+    coef_all = _json_or_empty(config.INTERIM / "uefa_club_coef.json") or {}
+    coefs = coef_all.get(str(year), {}) if isinstance(coef_all, dict) else {}
+    if not coefs or not squads:
+        return pd.Series(np.nan, index=pd.Index(ctx.teams))
+    out = {}
+    for t in ctx.teams:
+        players = squads.get(t, {}).get("players", [])
+        vals = sorted((coefs.get(norm_club(p["club_display"]), 0.0)
+                       for p in players if p.get("club_display")), reverse=True)
+        out[t] = float(np.mean(vals[:11])) if vals else np.nan
+    return pd.Series(out)
+
+
+ELO_TREND_MONTHS = 48
+ELO_PEAK_MONTHS = 96
+
+
+def _elo_series_long(ctx: Context) -> pd.DataFrame:
+    """Per-team (date, post-Elo) long frame from the online Elo match table."""
+    if not hasattr(ctx, "_elo_long_cache"):
+        em = ctx.get_elo_matches()
+        home = pd.DataFrame({"date": em["date"], "team": em["home_team"],
+                             "elo": em["elo_home_post"]})
+        away = pd.DataFrame({"date": em["date"], "team": em["away_team"],
+                             "elo": em["elo_away_post"]})
+        ctx._elo_long_cache = pd.concat([home, away], ignore_index=True).sort_values("date")
+    return ctx._elo_long_cache
+
+
+def _b_elo_trend_48m(ctx: Context) -> pd.Series:
+    """p-2-03: current Elo minus Elo ~48 months ago (rising vs fading).
+
+    Positive = team is on an upward trajectory relative to its own recent past;
+    negative = a giant coasting/declining. Leakage-free: online Elo uses only
+    prior matches; the lookback uses dates strictly before as_of."""
+    long = _elo_series_long(ctx)
+    cutoff = pd.Timestamp(ctx.as_of)
+    past = cutoff - pd.DateOffset(months=ELO_TREND_MONTHS)
+    out = {}
+    for t in ctx.teams:
+        s = long.loc[long["team"] == t]
+        if not len(s):
+            out[t] = np.nan
+            continue
+        now = float(s["elo"].iloc[-1])
+        prior = s.loc[s["date"] <= past, "elo"]
+        if not len(prior):
+            out[t] = np.nan      # too little history -> impute
+            continue
+        out[t] = now - float(prior.iloc[-1])
+    return pd.Series(out)
+
+
+def _b_elo_peak_gap(ctx: Context) -> pd.Series:
+    """p-2-03: max Elo over the prior ~96 months minus current Elo (>=0).
+
+    Larger gap = team is further below its own recent peak = fading. Expected
+    NEGATIVE prior sign. Disabled by default (collinear with elo_trend_48m);
+    kept registered for ablation."""
+    long = _elo_series_long(ctx)
+    cutoff = pd.Timestamp(ctx.as_of)
+    past = cutoff - pd.DateOffset(months=ELO_PEAK_MONTHS)
+    out = {}
+    for t in ctx.teams:
+        s = long.loc[long["team"] == t]
+        if not len(s):
+            out[t] = np.nan
+            continue
+        now = float(s["elo"].iloc[-1])
+        window = s.loc[s["date"] >= past, "elo"]
+        peak = float(window.max()) if len(window) else now
+        out[t] = max(0.0, peak - now)
+    return pd.Series(out)
+
+
+# ---------------------------------------------------------------------------
 # Registration (order = column order in the team feature table)
 # ---------------------------------------------------------------------------
 register(FeatureSpec("elo", _b_elo, description="pre-as_of Elo rating (online, leakage-free)"))
@@ -452,12 +596,15 @@ register(FeatureSpec("ucl_finalists_2024_25", _b_ucl_finalists, enabled=False,
                      description="players in the 2024/2025 UCL finals by nationality (disabled r2)"))
 
 # --- round 2 (Agent-2 proposals) ------------------------------------------
-register(FeatureSpec("wc_ppg_shrunk", _b_wc_ppg_shrunk, proposal_id="p-1-02",
-                     description="WC-finals PPG since 1998, shrunk (n0=8 to 1.3 ppg)"))
-register(FeatureSpec("wc_matches_since98", _b_wc_matches_since98, proposal_id="p-1-02",
-                     description="WC-finals matches played since 1998 before as_of"))
-register(FeatureSpec("wc_deep_runs", _b_wc_deep_runs, proposal_id="p-1-02",
-                     description="editions with >=5 matches played (QF+ proxy)"))
+# p-2-01: the WC-pedigree trio is SUPERSEDED by wc_pedigree_decayed (single
+# recency-weighted term). Kept registered+disabled for one-line revert; columns
+# no longer flow into the prior (the wc_deep_runs +0.13 Brazil artifact is gone).
+register(FeatureSpec("wc_ppg_shrunk", _b_wc_ppg_shrunk, enabled=False, proposal_id="p-1-02",
+                     description="WC-finals PPG since 1998, shrunk (disabled r3: -> wc_pedigree_decayed)"))
+register(FeatureSpec("wc_matches_since98", _b_wc_matches_since98, enabled=False, proposal_id="p-1-02",
+                     description="WC-finals matches since 1998 (disabled r3: -> wc_pedigree_decayed)"))
+register(FeatureSpec("wc_deep_runs", _b_wc_deep_runs, enabled=False, proposal_id="p-1-02",
+                     description="editions with >=5 matches (disabled r3: Brazil artifact -> wc_pedigree_decayed)"))
 register(FeatureSpec("squad_caps_top11", _b_squad_caps_top11, proposal_id="p-1-03",
                      description="mean caps of 11 most-capped squad players (wiki squads)"))
 register(FeatureSpec("squad_total_caps", _b_squad_total_caps, enabled=False, proposal_id="p-1-03",
@@ -470,6 +617,18 @@ register(FeatureSpec("shootout_rate_shrunk", _b_shootout_rate, proposal_id="p-1-
                      description="Beta(5,5)-shrunk shootout win rate (simulator KO input)"))
 register(FeatureSpec("form_vs_elo_10", _b_form_vs_elo_10, proposal_id="p-1-06",
                      description="mean actual-vs-Elo-expected score, last 10 (SoS-corrected form)"))
+
+# --- round 3 (Agent-2 proposals p-2-01..p-2-03) ---------------------------
+register(FeatureSpec("wc_pedigree_decayed", _b_wc_pedigree_decayed, proposal_id="p-2-01",
+                     description="single recency-weighted WC-finals over-performance (decay 0.15/yr, n0=8)"))
+register(FeatureSpec("squad_club_coef", _b_squad_club_coef, proposal_id="p-2-02",
+                     description="mean UEFA 5yr club coefficient of squad players (elite-club exposure)"))
+register(FeatureSpec("squad_club_coef_top11", _b_squad_club_coef_top11, enabled=False, proposal_id="p-2-02",
+                     description="mean UEFA coef of 11 highest-coef players (disabled: ~collinear w/ mean)"))
+register(FeatureSpec("elo_trend_48m", _b_elo_trend_48m, proposal_id="p-2-03",
+                     description="current Elo minus Elo ~48 months ago (rising vs fading)"))
+register(FeatureSpec("elo_peak_gap", _b_elo_peak_gap, enabled=False, proposal_id="p-2-03",
+                     description="max Elo over prior ~96m minus current (below-peak decline; disabled)"))
 
 
 # ---------------------------------------------------------------------------

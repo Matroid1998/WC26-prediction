@@ -1,0 +1,178 @@
+{
+  "round": 3,
+  "agent": "data-engineer",
+  "timestamp": "2026-06-13T00:00:00+00:00",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "p-2-02 source: UEFA 5yr club coefficients via kassiesa.net/uefa/data/method5/trank{2018,2022,2026}.html (verified fetchable through src/common/http.fetch; WebFetch 403s but http.fetch returns 100-130KB pages). Parser: tr rows -> {normalized_club: total_5yr_coef}, 441/432/413 clubs. Fixes the latin-1 mojibake (kassiesa serves UTF-8 with no charset header). Club-name normalization (affix stripping + small alias map) joins kassiesa official names to the squads' club_display.",
+      "files": ["src/crawl/fetch_uefa_coef.py", "src/crawl/run_crawl.py"]
+    },
+    {
+      "type": "feature",
+      "name": "p-2-01 wc_pedigree_decayed: ONE recency-weighted WC-finals over-performance term = shrunk(n0=8) weighted mean of (points-1.3) with exp(-0.15/yr) decay. REPLACES the collinear {wc_ppg_shrunk, wc_deep_runs, wc_matches_since98} trio in PRIOR_FEATURES (the trio is kept registered+DISABLED for one-line revert). The wc_deep_runs +0.13 net Brazil artifact is GONE; new term has a sane net +0.030 and ranks France>Netherlands>Brazil (Brazil no longer the pedigree max).",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "feature",
+      "name": "p-2-02 squad_club_coef: continuous UEFA-coef-weighted elite-club exposure = mean over squad players of their club's 5yr UEFA coefficient (0 for Liga MX / Saudi / MLS / domestic-only clubs = intended signal). Replaces the reverted binary n_players_ucl_qf (now stays disabled). 0 imputed in all 3 snapshots; correctly ranks France/Spain/England top and zeros out all-domestic squads (Qatar-2022, Saudi-2022, Iran/Jordan-2026). squad_club_coef_top11 variant registered+disabled.",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "feature",
+      "name": "p-2-03 elo_trend_48m: current online Elo minus Elo ~48 months ago (rising vs fading), leakage-free. Added to PRIOR_FEATURES. Brazil = -159 (sharply fading, near bottom); risers (Morocco/Turkey/Paraguay/Norway) lifted. NB the ridge gives it net -0.121 (collinear with elo level -> acts as mean-reversion: over-performers regress), opposite of the proposal's stated +sign but net-positive in ablation. elo_peak_gap (below-peak decline) registered+DISABLED (collinear with the trend).",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "model",
+      "name": "m-2-03 collinearity stabilization: RIDGE_ALPHA 1.0 -> 2.0. form_ppg_10 net weight collapsed from -0.10 to -0.016 (the form/gf_rate sign-split is damped) and the WC sign-split is removed by p-2-01. Prior attributions are now face-valid and stable, the gate for reading the new features.",
+      "files": ["src/model/strength.py"]
+    },
+    {
+      "type": "model",
+      "name": "m-2-01 favorite shrinkage on the CHAMPION distribution: p_win_adj proportional to p_win**alpha, renormalized over teams; alpha=0.85 (toggleable, 1.0=off). Deflates the over-confident modal favorite (Brazil 0.143 -> 0.120 in 2026; the modal team went 0/2 in backtests, QF both times). CAVEAT: in BOTH backtests the eventual champion (France #5 2018, Argentina #2 2022) was itself a top-5 side ABOVE the renorm pivot, so a uniform power-shrink also pulls the actual champion down -> backtest champion log-loss WORSENS monotonically with stronger alpha (2.457@1.0 -> 2.512@0.85). Kept as a MILD calibration prior (not backtest-fit), fully revertible. mean_rps is alpha-invariant (match-level).",
+      "files": ["src/model/simulate.py", "src/model/backtest.py"]
+    },
+    {
+      "type": "model",
+      "name": "Backtest now emits champion-distribution scores (champ_log_loss, champ_brier per year + means) so the favorite-shrinkage alpha can be measured; backtest_year/run thread favorite_shrink_alpha for sweeping.",
+      "files": ["src/model/backtest.py"]
+    },
+    {
+      "type": "test",
+      "name": "4 new tests (21 total, all green): wc_pedigree_decayed recency + pre-as_of + qualifier-exclusion; squad_club_coef UEFA-join + absent-club-zero + missing-file NaN; elo_trend pre-as_of + finite; favorite-shrink flatten/order-preserve/renorm/identity/zero-stay-zero.",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 21,
+    "new_columns": [
+      "wc_pedigree_decayed",
+      "squad_club_coef",
+      "elo_trend_48m"
+    ],
+    "disabled_this_round": [
+      "wc_ppg_shrunk",
+      "wc_matches_since98",
+      "wc_deep_runs",
+      "n_players_ucl_qf",
+      "squad_club_coef_top11",
+      "elo_peak_gap"
+    ],
+    "notes": "p-2-01 collapses 3 WC-pedigree columns into 1; p-2-02 supersedes the binary n_players_ucl_qf (now disabled). All new columns 0 imputed in 2018/2022/2026. p-2-04 (mv_top3_share) NOT implemented: squad_values JSONs carry only squad totals, not per-player arrays (would require re-parsing cached TM HTML) — deferred, see open_questions."
+  },
+  "model": {
+    "type": "dixon_coles + gbm blend + champion favorite-shrinkage",
+    "params": {
+      "xi_per_year": 0.10,
+      "friendly_weight": 0.6,
+      "alpha_l2": 0.0005,
+      "mu": 0.2313,
+      "home_advantage_gamma": 0.2793,
+      "rho": -0.0375,
+      "shrink_n0": 32.0,
+      "ridge_alpha": 2.0,
+      "n_teams": 322,
+      "gbm_enabled": true,
+      "gbm_blend_w": 0.45,
+      "use_shootout_skill": true,
+      "host_gamma_frac": 1.0,
+      "favorite_shrink_alpha": 0.85
+    }
+  },
+  "prior_coefs_net": {
+    "elo": 0.345,
+    "market_value_eur_m": 0.075,
+    "wc_pedigree_decayed": 0.030,
+    "squad_caps_top11": 0.005,
+    "squad_club_coef": -0.012,
+    "form_ppg_10": -0.016,
+    "elo_trend_48m": -0.121,
+    "note": "wc_deep_runs +0.127 artifact eliminated; form_ppg_10 collinearity churn -0.10 -> -0.016 after RIDGE_ALPHA=2.0; elo_trend_48m carries a mean-reversion (negative) sign."
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.85552,
+      "brier": 0.50091,
+      "accuracy": 0.60669,
+      "rps": 0.1654,
+      "n_holdout": 2123,
+      "note": "production = DC(xi=0.10)+GBM blend w=0.45 on the 2-year holdout, UNCHANGED vs round 2 (0.16540): the new r3 features only reshape the EB-shrinkage prior, which does not enter the leakage-clean holdout scoring. Components: DC-only rps=0.16811, GBM-only rps=0.16725."
+    },
+    "backtest": {
+      "wc2018": {
+        "rps": 0.20611,
+        "log_loss": 0.97301,
+        "brier": 0.57957,
+        "accuracy": 0.59375,
+        "champion_prob_rank_of_actual": 5,
+        "actual": "France",
+        "p_win_actual": 0.0579,
+        "champ_log_loss": 2.82492,
+        "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"],
+        "top5_p": [0.149, 0.107, 0.083, 0.068, 0.058]
+      },
+      "wc2022": {
+        "rps": 0.21499,
+        "log_loss": 1.02738,
+        "brier": 0.60742,
+        "accuracy": 0.54688,
+        "champion_prob_rank_of_actual": 2,
+        "actual": "Argentina",
+        "p_win_actual": 0.1129,
+        "champ_log_loss": 2.18354,
+        "top5": ["Brazil", "Argentina", "Spain", "Portugal", "France"]
+      },
+      "mean_rps": 0.21055,
+      "mean_champ_log_loss": 2.50423,
+      "delta_vs_round2": {
+        "mean_rps": -0.00008,
+        "wc2018_rps": 0.0000,
+        "wc2022_rps": -0.00027,
+        "match_model_rps": 0.0000,
+        "attribution": "p-2-01/02/03 features at RIDGE_ALPHA=2.0 and alpha=1.0: mean_rps 0.21063 -> 0.21055 (each new feature net-positive in one-at-a-time ablation: drop wc_pedigree_decayed +0.00003, drop squad_club_coef +0.00003, drop elo_trend_48m +0.00005). Favorite-shrinkage alpha=0.85 is mean_rps-neutral (match-level metric). France rank 5 and Argentina rank 2 held; modal champion still Brazil in both backtests but its margin shrank."
+      }
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "favorite_shrink_alpha": 0.85,
+    "top10": [
+      {"team": "Brazil", "p_win": 0.1192},
+      {"team": "Argentina", "p_win": 0.104},
+      {"team": "Spain", "p_win": 0.0932},
+      {"team": "Mexico", "p_win": 0.0578},
+      {"team": "France", "p_win": 0.0562},
+      {"team": "England", "p_win": 0.0546},
+      {"team": "Portugal", "p_win": 0.0509},
+      {"team": "Germany", "p_win": 0.0414},
+      {"team": "Colombia", "p_win": 0.0376},
+      {"team": "United States", "p_win": 0.0372}
+    ],
+    "top3_at_alpha_1p0": [
+      {"team": "Brazil", "p_win": 0.143},
+      {"team": "Argentina", "p_win": 0.121},
+      {"team": "Spain", "p_win": 0.105}
+    ],
+    "notes": "Brazil deflated 0.142 (r2) -> 0.119: WC-pedigree fix + favorite shrinkage both shave the modal favorite. Top-3 tightened (Brazil lead over Spain 3.1pt -> 2.6pt). Mexico (0.058) edges ahead of France/England in the host group. The humbler contender-tier shape Agent 2 predicted: Brazil/Argentina/Spain now within ~2.6pt. Lower order largely stable vs r2 (Germany #8, Colombia #9, USA #10)."
+  },
+  "figures": [
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "implemented_proposal_ids": ["p-2-01", "p-2-02", "p-2-03", "m-2-01", "m-2-03"],
+  "deferred_or_not_implemented": ["p-2-04 (mv_top3_share: per-player TM values not in cached squad_values JSON)", "p-2-05/p-2-06/p-2-07 (medium/low, simulator-side 2026 modifiers)", "m-2-02 (KO lambda damp)", "m-2-04 (swap form_vs_elo_10 for form_ppg_10)", "m-2-05 (combined xi/n0 objective)", "m-2-06 (GBM scoreline head)"],
+  "open_questions": [
+    "m-2-01 favorite-shrinkage does NOT improve backtest champion log-loss (it monotonically WORSENS it: 2.457@alpha=1.0 -> 2.512@0.85) because in both backtest editions the eventual champion was itself a top-5 favorite ABOVE the power-transform's renorm pivot, so a uniform p_win**alpha pulls the actual champion's p down too. The thesis (modal team under-converts) is face-valid (Brazil 0/2, QF both) but a UNIFORM shrink is the wrong instrument: it cannot selectively deflate the single runaway team without also deflating near-favorites. A better target would be a stage-conditioned damp (m-2-02 KO lambda) or shrinking only the GAP between #1 and the field. Kept alpha=0.85 as a mild calibration prior, fully toggleable to 1.0.",
+    "elo_trend_48m's ridge sign is NEGATIVE (net -0.121), i.e. teams whose Elo rose over 4 years get a LOWER prior. This is mean-reversion (level already captured by elo; the trend residual predicts regression of over-performers) rather than the proposal's 'rising teams over-perform' story. It is net-positive in ablation (+0.00005 to drop) but it does the opposite of shading FADING giants — it actually shades RISERS. If Agent 2 wants the decline-penalty semantics, the right form is a one-sided peak_gap (registered, disabled) or residualizing the trend against elo BEFORE the ridge.",
+    "Brazil remains the modal champion in BOTH backtests (top5[0]) even after the WC-pedigree fix, because its Elo level is genuinely the highest and elo dominates the prior (net +0.345). The pedigree artifact is gone but the Elo-driven over-rating of a QF-flaming-out side is not fully addressed by features alone. A KO-regime adjustment (p-2-06) that damps a group-strong/KO-weak team's bracket conversion is the remaining lever.",
+    "squad_club_coef carries a small NEGATIVE net ridge weight (-0.012) despite being face-valid in levels (France/Spain/England top). Likely collinearity with market_value (corr high) and elo. It is net-positive in ablation; consider residualizing vs market_value, or it may be redundant once market_value is present.",
+    "p-2-04 (mv_top3_share) was not implemented: the cached squad_values_{year}.json store only the squad TOTAL market value, not per-player arrays, so concentration is not computable without extending fetch_transfermarkt.py to emit per-player values. Cheap to add next round if Agent 2 keeps it.",
+    "kassiesa club<->squad join is ~45-51% by player count, but the bulk of unmatched are CORRECT zeros (Al-*, Liga MX, MLS, South American, domestic-only clubs absent from the UEFA ranking). A handful of legit UEFA clubs absent from the 5yr ranking (Stoke, West Brom, Rennes, Fulham, Brentford, Sunderland) also correctly score 0 (no recent European participation). No team is erroneously all-zero except genuinely all-domestic squads (Qatar/Saudi/Iran/Jordan), which is the intended signal."
+  ]
+}

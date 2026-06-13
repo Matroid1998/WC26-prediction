@@ -145,6 +145,76 @@ def fig_feature_corr(as_of: str) -> str | None:
     return _save(fig, "fig_feature_corr.png")
 
 
+def fig_bracket() -> str | None:
+    """Predicted knockout tree R16 -> Final from reports/bracket_prediction.json.
+
+    A readable single-elimination tree: each box is a tie with both teams and the
+    favorite's conditional win probability; the favorite is bold/highlighted.
+    R32 (32 teams) is too wide to label legibly, so the tree starts at the R16."""
+    import json
+    path = config.REPORTS / "bracket_prediction.json"
+    if not path.exists():
+        return None
+    bp = json.loads(path.read_text(encoding="utf-8"))
+    rounds = {r["round"]: r["matchups"] for r in bp["knockout"]}
+    order = [("r16", "Round of 16", 8), ("qf", "Quarter-finals", 4),
+             ("sf", "Semi-finals", 2), ("final", "Final", 1)]
+
+    fig, ax = plt.subplots(figsize=(13, 9))
+    ax.axis("off")
+    col_w = 3.0
+    box_h = 0.62
+    champ_color, fav_color, und_color = "#b8860b", "#2e6e4e", "#888888"
+
+    # precompute the vertical centre of every match in every column
+    centers: dict[int, list[float]] = {}
+    for ci, (key_, label, nm) in enumerate(order):
+        centers[ci] = list(np.linspace(0, 16, nm * 2 + 1)[1::2][::-1]) if nm > 1 else [8.0]
+
+    for ci, (key_, label, nm) in enumerate(order):
+        ms = rounds.get(key_, [])
+        x = ci * col_w
+        ys = centers[ci]
+        ax.text(x + 1.35, 16.8, label, ha="center", va="bottom",
+                fontsize=11, fontweight="bold")
+        for mi, m in enumerate(ms):
+            y = ys[mi]
+            fav, p = m["favorite"], m["p_favorite"]
+            a, b = m["team_a"], m["team_b"]
+            for k, team in enumerate((a, b)):
+                ty = y + (0.16 if k == 0 else -0.16)
+                is_fav = team == fav
+                ax.text(x, ty, team, ha="left", va="center",
+                        fontsize=9 if is_fav else 8,
+                        fontweight="bold" if is_fav else "normal",
+                        color=fav_color if is_fav else und_color)
+            ax.text(x + 2.7, y, f"{p:.0%}", ha="right", va="center",
+                    fontsize=8, color=fav_color, style="italic")
+            ax.plot([x - 0.05, x + 2.7], [y - box_h / 2, y - box_h / 2],
+                    color="#cccccc", lw=0.6)
+            # connector to the corresponding match in the next round
+            if ci + 1 < len(order):
+                nx = (ci + 1) * col_w
+                ny = centers[ci + 1][mi // 2]
+                ax.plot([x + 2.7, nx], [y, ny], color="#dddddd", lw=0.8, zorder=0)
+
+    # champion banner
+    champ = bp["predicted_champion"]
+    cx = len(order) * col_w
+    ax.text(cx, 8.0, f"CHAMPION\n{champ}", ha="center", va="center",
+            fontsize=13, fontweight="bold", color=champ_color,
+            bbox=dict(boxstyle="round,pad=0.5", fc="#fff8e1", ec=champ_color, lw=2))
+    fin = bp["predicted_final"]
+    ax.set_title(
+        f"WC2026 predicted bracket — champion {champ} "
+        f"(final {fin['team_a']} vs {fin['team_b']}, "
+        f"fav {fin['favorite']} {fin['p_favorite']:.0%})",
+        fontsize=12)
+    ax.set_xlim(-0.5, cx + 2.2)
+    ax.set_ylim(-0.5, 17.5)
+    return _save(fig, "fig_bracket.png")
+
+
 def make_all(sim_table: pd.DataFrame, as_of: str) -> list[str]:
     figs = [
         fig_champ_probs(sim_table),
@@ -153,6 +223,7 @@ def make_all(sim_table: pd.DataFrame, as_of: str) -> list[str]:
         fig_calibration(),
         fig_elo_timeline(),
         fig_feature_corr(as_of),
+        fig_bracket(),
     ]
     done = [f for f in figs if f]
     print(f"[plots] wrote {len(done)} figures to {FIG}")

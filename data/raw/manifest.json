@@ -2961,5 +2961,32 @@
     "bytes": 147430,
     "from_cache": false,
     "note": "tm Uzbekistan"
+  },
+  {
+    "source": "kassiesa",
+    "url": "https://kassiesa.net/uefa/data/method5/trank2018.html",
+    "status": 200,
+    "sha256": "fcd17108e5e7f7be2e95c4c9cabc17b3a8e2c3ee466406d66673ebba7712e702",
+    "bytes": 102281,
+    "from_cache": false,
+    "note": "uefa club coef 2018"
+  },
+  {
+    "source": "kassiesa",
+    "url": "https://kassiesa.net/uefa/data/method5/trank2022.html",
+    "status": 200,
+    "sha256": "25c94090d88c48673fa18fe8f86a05c1c1be607f4a473b9455ecd164be0daee8",
+    "bytes": 100580,
+    "from_cache": false,
+    "note": "uefa club coef 2022"
+  },
+  {
+    "source": "kassiesa",
+    "url": "https://kassiesa.net/uefa/data/method5/trank2026.html",
+    "status": 200,
+    "sha256": "54edb29f8b83beaf302c20000c19b4221a8a30db4ba33bde2afdeab9fbf26d01",
+    "bytes": 129414,
+    "from_cache": false,
+    "note": "uefa club coef 2026"
   }
 ]

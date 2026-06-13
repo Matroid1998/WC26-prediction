@@ -1,0 +1,165 @@
+{
+  "round": 3,
+  "agent": "insight-strategist",
+  "timestamp": "2026-06-13T05:00:00+00:00",
+  "review": {
+    "face_validity_ok": true,
+    "headline_read": "The board is now broadly face-valid and the round did what it needed to do even though mean_rps was flat. The contender tier (Brazil .119 > Argentina .104 > Spain .093) is exactly the right set of teams and is now tightened to within 2.6pt, which is the humbler, more defensible shape I argued for in round 2. The wc_deep_runs +0.127 Brazil artifact is verifiably gone from the feature-effects chart (wc_pedigree_decayed is a sane +0.030, and it ranks France>Netherlands>Brazil on pedigree). Killing that artifact was the single most important credibility fix of the whole project, and it was the right move EVEN THOUGH mean_rps did not move — the headline metric is insensitive to it because the prior reshapes EB-shrinkage, not the leakage-clean holdout, and because the artifact distorted the CHAMPION distribution (a tournament-level quantity) far more than the per-match RPS. Do not read 'mean_rps flat' as 'the change did nothing'.",
+    "leakage_flags": [
+      "No hard leakage. squad_club_coef is 0-imputed across ALL three snapshots (2018/2022/2026) and the kassiesa 5yr coefficient for a given season's ranking is published pre-season, strictly before the June/Nov cutoff — clean. The intended-zero behaviour (Liga MX / Saudi / MLS / all-domestic squads = 0) is correct, not a bug.",
+      "elo_trend_48m and wc_pedigree_decayed are both pure pre-as_of aggregations with year/Elo lookbacks that use only the cutoff — leakage-free.",
+      "NO feature looks 'too predictive' / suspiciously strong. If anything the opposite: the three new r3 features each move mean_rps by only ~0.00003-0.00005 in ablation, i.e. they are marginal. That is the correct signature of a plateaued, non-leaky model, not of a hidden leak."
+    ],
+    "overfitting_flags": [
+      "elo_trend_48m carries a NEGATIVE net ridge weight (-0.121) — it is acting as a mean-reversion residual against the elo level (over-performers regress), the OPPOSITE of the proposal's 'risers over-perform' story, and it is now the single most negative term in the prior. It is net-positive in ablation (+0.00005 to drop) but that is within noise on a 128-match backtest. Flag, not block: a -0.121 weight on a feature whose intended sign was POSITIVE is a sign the ridge is fitting the elo residual, not the trajectory signal. If kept in synthesis, it should be residualized against elo BEFORE the ridge, or swapped for the one-sided elo_peak_gap; otherwise it shades RISERS (Morocco/Turkey/Paraguay) down, which is backwards.",
+      "squad_club_coef carries a small NEGATIVE net weight (-0.012) despite being face-valid in LEVELS (France/Spain/England top). This is collinearity with market_value (which already captures ~the same elite-club signal). It is a candidate for removal in synthesis — it is net-positive in ablation only marginally and is likely redundant once market_value is present. Keeping it is harmless; dropping it would simplify with ~zero metric cost.",
+      "RIDGE_ALPHA 1.0->2.0 was the right call: form_ppg_10's collinearity churn collapsed from -0.10 to -0.016 and the WC sign-split is gone. Attributions are now stable enough to actually read, which is the precondition for trusting any of the above. Good.",
+      "The xi=0.10/n0=32 stop from round 2 still holds — no new runaway. No fresh over-fitting introduced this round."
+    ],
+    "calibration_note": "fig_calibration (2018+2022 finals, 3-way) now hugs the diagonal across the body of the range: the 0.16/0.23/0.27 bins sit on the line, the 0.37 bin is slightly over (0.44 emp) and the top 0.60 bin is still mildly UNDERconfident (0.71 emp). On n=128 this is bin-to-bin noise, not a monotone bias — a global temperature would no longer obviously help the MATCH model. The real miscalibration lives in the CHAMPION distribution, where the modal favorite is over-converted (Brazil modal + QF-exit in BOTH backtest editions). The favorite-shrinkage targets exactly this, but with the wrong instrument (see below).",
+    "favorite_shrinkage_verdict": "KEEP alpha=0.85 as a mild, fully-toggleable calibration prior, but DO NOT present it as backtest-validated — be honest that it WORSENS backtest champion log-loss monotonically (2.457@1.0 -> 2.512@0.85). The reason is structural and important: in BOTH backtest editions the eventual champion (France #5 2018, Argentina #2 2022) was itself a top-5 favorite ABOVE the renormalization pivot, so a UNIFORM p_win**alpha pulls the actual champion down too. A global power transform is the wrong tool: it cannot deflate the single runaway team (Brazil) without also deflating the near-favorites who actually win. The thesis (modal team under-converts: Brazil 0/2, QF both) is face-valid, but the right instrument is a stage-conditioned knockout damp (m-2-02, never implemented) or shrinking only the GAP between #1 and the field, NOT a uniform flatten. My recommendation: either (a) keep alpha=0.85 framed explicitly as a hand-set prior reflecting the 'modal team rarely wins' base rate, OR (b) revert to alpha=1.0 in synthesis and instead apply a selective deflation only above a prestige/elo threshold. I lean (b)+selective for the headline number, but (a) is defensible if framed honestly.",
+    "host_lift_verdict": "Mexico #4 (5.78%) is the ONE genuine face-validity overshoot on the board. Cross-checking the strength inputs: Mexico's squad market value is 191.85M EUR — roughly ONE-EIGHTH of France (1520M), one-seventh of England (1360M), and BELOW both the USA (385.65M) and Canada (198.65M). On every strength feature except the host flag and an easy Group A draw, Mexico is materially weaker than the four sides it leapfrogs (France/England/Portugal/Germany). The lift is driven by host_gamma_frac=1.0 applying the FULL home-advantage gamma (0.2793, ~+32% scoring) to every Mexico match, plus a soft group. A WC host plays in a partially-neutral, multi-host, multi-confederation crowd — applying the full club-style home gamma to all 3 of its 48-team-format group games likely overstates it. USA #10 (3.7%) and Canada #14 (2.8%) look about right; it is specifically MEXICO, the weakest of the three hosts on squad value, where the gamma overshoots. Recommend a partial host gamma (host_gamma_frac ~0.5-0.7) in synthesis — that would likely drop Mexico behind France/England into the #6-#8 range, which is the defensible host lift.",
+    "notes": "Net: the model is in good shape for synthesis. The contender tier is right, the calibration body is clean, the worst artifact is dead, and the remaining issues are second-order (Mexico host overshoot, elo_trend sign, favorite-shrink instrument). mean_rps has genuinely plateaued (0.21407 r1 -> 0.21063 r2 -> 0.21055 r3); the last two rounds delivered <0.0001 each, two consecutive sub-0.002 rounds, which is the workflow's documented early-stop trigger. The marginal feature space is exhausted; further gains require a different lever (simulator regime, not more team features), and I have only ONE such lever I genuinely believe in (the partial host gamma, a model change not a feature)."
+  },
+  "prior_proposal_verdicts": [
+    {
+      "id": "p-2-01",
+      "name": "Re-specify WC pedigree as ONE orthogonalized, recency-weighted term (wc_pedigree_decayed)",
+      "verdict": "kept",
+      "metric_delta": -0.00003,
+      "evidence": "Implemented exactly as specified; replaced the collinear {wc_ppg_shrunk, wc_deep_runs, wc_matches_since98} trio (now registered+disabled). The wc_deep_runs +0.127 Brazil artifact is GONE (confirmed absent from fig_feature_effects). New term has a sane net +0.030 and ranks France>Netherlands>Brazil on pedigree. mean_rps -0.00003 in ablation (net-positive). This is the round's flagship fix — verdict kept on BOTH metric and, far more importantly, on champion-distribution credibility. Highest-value change of the project."
+    },
+    {
+      "id": "p-2-02",
+      "name": "UEFA-coefficient-weighted elite-club exposure (squad_club_coef)",
+      "verdict": "inconclusive",
+      "metric_delta": -0.00003,
+      "evidence": "Implemented and net-positive in ablation (+0.00003 to drop), and face-valid in LEVELS (France/Spain/England top, all-domestic squads correctly 0). BUT it carries a NEGATIVE net ridge weight (-0.012), a symptom of collinearity with market_value which already captures the elite-club signal. Marginal contributor, likely redundant. Verdict inconclusive: it neither clearly helps nor hurts; a defensible drop-for-simplicity candidate in synthesis. The crawler (kassiesa, 441/432/413 clubs, latin-1 mojibake fixed) is solid engineering and worth keeping registered regardless."
+    },
+    {
+      "id": "p-2-03",
+      "name": "Trajectory / decline feature (elo_trend_48m, + elo_peak_gap disabled)",
+      "verdict": "inconclusive",
+      "metric_delta": -0.00005,
+      "evidence": "Implemented (elo_trend_48m enabled; elo_peak_gap registered+disabled). Largest single-feature ablation of the three (+0.00005 to drop) so net-positive on the metric. BUT its ridge sign is NEGATIVE (-0.121) — it is acting as elo-mean-reversion, the OPPOSITE of the proposed 'risers over-perform' semantics, and it shades RISERS down rather than fading giants. So it 'works' for the wrong reason. Verdict inconclusive: kept on metric, but the intended decline-penalty mechanism was NOT achieved. If retained in synthesis, residualize vs elo first or swap in the one-sided elo_peak_gap."
+    },
+    {
+      "id": "p-2-04",
+      "name": "Squad value concentration: top-3 player share (mv_top3_share)",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented — the cached squad_values_{year}.json store only the squad TOTAL market value, not per-player arrays, so concentration is not computable without re-parsing the cached Transfermarkt HTML / extending the crawler. Deferred. I am NOT re-proposing it this round: with mean_rps plateaued, the expected gain (small, uncertain-sign) does not justify the crawler work in a wrap-up round."
+    },
+    {
+      "id": "p-2-05",
+      "name": "Altitude exposure as a capped simulator multiplier (Azteca/Akron)",
+      "verdict": "inconclusive",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented (deferred as a 2026-only simulator modifier). Still defensible in principle (Mexico plays 2 of 3 group games at >=1500m, the only acclimatized major) but NOT backtestable. Given the Mexico host OVERSHOOT I now flag, adding an altitude BOOST for Mexico would push them even further above face validity — so I am NOT re-proposing it. If anything the host gamma needs trimming, not the altitude added. Reverted from my active list."
+    },
+    {
+      "id": "p-2-06",
+      "name": "Knockout-stage performance split (KO-regime adjustment)",
+      "verdict": "inconclusive",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented. Conceptually still the cleanest remaining lever for the Brazil-modal problem (group-strong/KO-weak teams), but it is a substantial simulator change with uncertain backtest payoff in a wrap-up round. The simpler stage-conditioned knockout-lambda damp (m-2-02 below) captures most of the same value at lower risk. Carried over as a model-change idea, not a feature proposal."
+    },
+    {
+      "id": "p-2-07",
+      "name": "Heat/kickoff-time output dampener",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented; I rated it lowest priority myself (diffuse, AC/roof-mitigated, easily over-engineered, not backtestable). Correctly dropped. Not re-proposing."
+    },
+    {
+      "id": "m-2-01",
+      "name": "Champion-distribution favorite shrinkage (power transform)",
+      "verdict": "kept",
+      "metric_delta": 0.0,
+      "evidence": "Implemented (alpha=0.85, toggleable). mean_rps-neutral (match-level metric). Deflated Brazil 0.143->0.119 and tightened the top-3 to within 2.6pt — the intended shape. BUT it WORSENS backtest champion log-loss monotonically (2.457->2.512) because both backtest champions were top-5 favorites above the renorm pivot. Kept as a mild calibration prior, NOT as a backtest-validated win. Verdict kept-with-caveat; see model_change_proposals for the better selective instrument."
+    },
+    {
+      "id": "m-2-03",
+      "name": "Resolve form/WC collinearity churn before reading new features (RIDGE_ALPHA up)",
+      "verdict": "kept",
+      "metric_delta": 0.0,
+      "evidence": "Implemented (RIDGE_ALPHA 1.0->2.0). form_ppg_10 net weight collapsed -0.10 -> -0.016 and the WC sign-split was removed (also by p-2-01). Prior attributions are now stable and face-valid, which is the precondition for trusting every other verdict here. Unambiguous keep — a quiet but essential robustness fix."
+    },
+    {
+      "id": "m-2-02",
+      "name": "Knockout lambda damp (lower-scoring KO regime)",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented (deferred). This was the better instrument than the uniform favorite-shrink for the modal-favorite problem, but the engineer chose the simpler post-hoc power transform. Re-surfacing it as the #1 model-change for synthesis (it fixes the cause, not the symptom)."
+    },
+    {
+      "id": "m-2-04",
+      "name": "Swap form_ppg_10 for SoS-corrected form_vs_elo_10",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented; the RIDGE_ALPHA=2.0 fix already tamed form_ppg_10's churn (-0.10 -> -0.016), so the urgency is gone. With mean_rps plateaued I am not re-proposing the swap — low expected payoff now."
+    },
+    {
+      "id": "m-2-05",
+      "name": "De-arbitrary xi/n0 with sample-weighted combined objective + n0 cap",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented; the pre-registered xi=0.10/n0=32 stop has held with no runaway, so the structural guard is less urgent. Worth a one-line note in the final report (the stop was principled) but not worth building now."
+    },
+    {
+      "id": "m-2-06",
+      "name": "GBM scoreline head so the blend edge reaches title probabilities",
+      "verdict": "reverted",
+      "metric_delta": 0.0,
+      "evidence": "Not implemented (medium effort). The GBM blend's match-RPS gain (0.16811->0.16540) still does not propagate to p_win because the simulator is pure DC. This is real unrealized value but it is a non-trivial build for a wrap-up round; I am NOT re-proposing it. Flagging it as the single best idea for any FUTURE extension beyond synthesis."
+    }
+  ],
+  "proposals": [
+    {
+      "id": "p-3-01",
+      "name": "DROP squad_club_coef from the prior in synthesis (simplification, not addition)",
+      "rationale": "This is the one feature-side change I genuinely endorse, and it is a REMOVAL. squad_club_coef is face-valid in levels but carries a NEGATIVE net ridge weight (-0.012) because it is collinear with market_value, which already encodes elite-club strength. It is only marginally net-positive in ablation (+0.00003) — well inside 128-match noise. Removing it simplifies the model and removes a counter-intuitive negative coefficient from the published feature-effects chart with essentially zero metric cost. A simpler model that a reader can trust is worth more than +0.00003 of mean_rps you cannot distinguish from noise. Keep the crawler + column registered/disabled for one-line revival.",
+      "source": "derive-from-existing (toggle set_enabled('squad_club_coef', False) in strength.py PRIOR_FEATURES)",
+      "fetch_hint": "derive-from-existing",
+      "feature_spec": "Disable squad_club_coef in PRIOR_FEATURES; re-run --from features; confirm mean_rps changes by <= 0.0001 and the negative-coef row disappears from fig_feature_effects. If mean_rps worsens by >0.0001 (unlikely), re-enable.",
+      "expected_effect": "mean_rps neutral (+/-0.00003). Cleaner, more defensible feature-effects chart. No change to the top-10 ordering.",
+      "leakage_check": "yes — a removal cannot introduce leakage.",
+      "priority": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "p-3-02",
+      "name": "Residualize elo_trend_48m against elo before the ridge (or swap in elo_peak_gap)",
+      "rationale": "elo_trend_48m's net weight is -0.121 with the WRONG sign vs its intended semantics: it currently shades RISERS down (pure elo mean-reversion) instead of shading FADING GIANTS down. That is backwards relative to the Brazil-decline thesis it was meant to serve. Either residualize the 48m trend against the elo level before it enters the ridge (so it carries the trajectory residual, not the level), or replace it with the already-registered one-sided elo_peak_gap (below-peak decline, expected clean negative sign). This is a robustness/interpretability fix, not an rps play — but a -0.121 mis-signed term is the most fragile thing left in the prior and should be either fixed or dropped before publication.",
+      "source": "derive-from-existing (residualize in _b_elo_trend_48m output vs ctx.elo, OR set_enabled swap to elo_peak_gap)",
+      "fetch_hint": "derive-from-existing",
+      "feature_spec": "Option A: elo_trend_resid = elo_trend_48m - OLS(elo_trend_48m ~ elo) fitted across teams; replace elo_trend_48m with the residual in PRIOR_FEATURES. Option B: disable elo_trend_48m, enable elo_peak_gap (expect a clean negative weight). Ablate both; keep whichever is net-positive AND carries the face-valid sign. If neither, drop the trajectory feature entirely.",
+      "expected_effect": "mean_rps neutral-to-+0.00005; the prior then carries the INTENDED decline-penalty semantics (fading giants shaded, not risers). Mild reshuffle in the 0.005-0.02 p_win range; no change to the contender tier.",
+      "leakage_check": "yes — both forms use only pre-as_of Elo; the cross-team residualization uses only the as_of snapshot of all teams (no future info).",
+      "priority": "low",
+      "status": "proposed"
+    }
+  ],
+  "model_change_proposals": [
+    {
+      "name": "m-3-01: Partial host gamma (host_gamma_frac ~0.5-0.7) — the single most valuable synthesis change",
+      "rationale": "Mexico #4 (5.78%) is the only clear face-validity overshoot on the board. Mexico's squad market value (191.85M) is ~1/8 of France, ~1/7 of England, and BELOW the USA (385.65M) and Canada (198.65M); on every strength input bar the host flag and a soft Group A it is weaker than the four sides it leapfrogs. The driver is host_gamma_frac=1.0 applying the FULL home gamma (0.2793, ~+32% scoring) to all of Mexico's matches. A WC host plays in a partially-neutral, multi-host, multi-confederation crowd, not a true home crowd — the club/home-fit gamma overstates it. Set host_gamma_frac ~0.5-0.7 (a partial home edge). Expected: Mexico drops behind France/England into the #6-#8 range (the defensible host lift), USA/Canada barely move (already sane). NOTE: not directly backtestable (2018 Russia / 2022 Qatar were compact sea-level hosts and Russia DID overperform, so do not zero it out) — set it as a literature-/judgement-capped prior, not a fitted value. This is the change I would prioritise above all others for the final number.",
+      "priority": "high"
+    },
+    {
+      "name": "m-3-02: Replace the uniform favorite-shrink with a SELECTIVE deflation above a prestige threshold (or revert to alpha=1.0)",
+      "rationale": "The uniform p_win**0.85 is the wrong instrument: it deflates the runaway favorite AND the near-favorites who actually win, which is exactly why backtest champion log-loss worsens monotonically (2.457->2.512). Two clean alternatives for synthesis: (a) revert to alpha=1.0 and instead apply deflation ONLY to teams above a prestige/elo threshold (i.e. shrink the GAP between #1 and the field, leaving the #3-#8 contenders untouched) so the actual champions in the backtests are not penalised; or (b) implement the stage-conditioned knockout-lambda damp (m-3-03) which fixes the cause. If neither is built in time, revert to alpha=1.0 for the headline number — it is more honest than a transform that demonstrably hurts the only champion-calibration metric we can measure. My preference: revert to 1.0 for the published p_win, and report the 0.85 board as a sensitivity check.",
+      "priority": "high"
+    },
+    {
+      "name": "m-3-03: Knockout-regime lambda damp (lower-scoring, higher-variance KO sims)",
+      "rationale": "The deepest fix for the modal-favorite problem and the cause behind Brazil-modal-but-QF-exit. Knockout matches are lower-scoring and more variance-driven than the qualifier/friendly-fit rates imply; scaling lambda down by a small factor (~0.90-0.95) for KO matches in the simulator mechanically helps underdogs and damps the compounding of small per-match favorite edges over 7 games — without uniformly flattening the champion distribution the way m-2-01 does. Backtest-gate the factor on 2018/2022 champion rank/log-loss. This is the right way to express 'the modal team under-converts' and would let alpha return to 1.0. Higher effort than m-3-01/02; do it only if synthesis has room.",
+      "priority": "medium"
+    }
+  ],
+  "insights_markdown": "## WC2026 — final read (Round 3 wrap-up)\n\n**Who wins.** The model's single most likely champion is **Brazil at 11.9%**, just ahead of **Argentina (10.4%)** and **Spain (9.3%)** — a genuine three-horse contender tier separated by only 2.6 points, trailed by a clear gap to a second tier of Mexico/France/England/Portugal (5.1-5.8%). The honest framing for the final report is: **Brazil is the most likely winner of a wide-open field, not a favorite in any meaningful sense.** An 11.9% modal probability over 48 teams means the field-minus-Brazil is ~88% — this is a tournament with no dominant team, and the model is correctly humble about it.\n\n**Why Brazil, with the caveat.** Brazil tops the board on raw strength: the highest Elo class and a top-3 squad market value (928M EUR). That earns it a top-3 spot in any serious model. The crucial round-3 fix is that Brazil is **no longer there for the wrong reason**. In rounds 1-2 the model made Brazil a *runaway* modal champion via a static `wc_deep_runs` prestige tally (+0.127 weight, maximal for Brazil) that rewarded 1998-2002 glory it has not delivered in knockouts since — and a team with that exact signature went 0/2 in the backtests (modal both times, quarter-final exit both times). That artifact is now dead: it has been replaced by a single recency-decayed pedigree term that ranks France and Netherlands ABOVE Brazil, and Brazil's headline deflated from 14.2% to 11.9%. So Brazil-on-top now reflects current strength, not laundered reputation — but the backtest record is a standing warning that the modal team is the one that most often falls short.\n\n**The genuine value pick: Spain.** If I were betting against the model's literal ordering, Spain (9.3%, #3) is the side most likely to over-deliver: the youngest peak-age core of the top tier, a deep elite-club spine, a rising trajectory, the reigning Euro champion, and — unlike Brazil — no recent knockout-choke signature. The model's three leaders are within a coin-flip of each other; I would not be surprised by any of Brazil / Argentina / Spain lifting the trophy, and Spain has the cleanest profile of the three.\n\n**Dark horses.** France (5.6%) is under-rated by the board relative to its squad value (1520M, the highest of any team) — an aging spine and a fading Elo trend pull it to #5, but its talent floor is championship-level and it is the most likely team OUTSIDE the top three to win. England (5.5%) carries top-tier value and squad experience but the perennial knockout question. Portugal (5.1%) is a star-led, fragile profile. Among true longshots, Morocco (2.3%) and the USA (3.7%, home support, easy-ish path) are the most credible bracket-busters.\n\n**The host effect — real, but Mexico is overshot.** The host lift is visible and mostly sane: USA #10 (3.7%) and Canada #14 (2.8%) are defensible. But **Mexico #4 (5.78%) is the one number that fails the sniff test.** Mexico's squad value (191.85M) is one-eighth of France's and below both the USA and Canada; it sits at #4 purely because the simulator applies the FULL club-style home-advantage gamma to all its matches plus a soft group draw. A World Cup host plays in a partially-neutral multi-host crowd, not a true home crowd — a partial host gamma (the top synthesis recommendation) would drop Mexico into the #6-#8 range, which is the correct host lift. Read Mexico #4 as a model artifact of the home-advantage term, NOT as a real title claim.\n\n**What's fragile (be transparent in the final report).** (1) The modal champion went 0/2 in backtests — present the winner as 'most likely of a wide field,' never a lock. (2) The favorite-shrinkage (alpha=0.85) that produced the tidy within-2.6pt top-three is a hand-set calibration prior that actually WORSENS backtest champion log-loss; the right fix is selective deflation or a knockout-lambda damp, and the published p_win should ideally revert to alpha=1.0 with 0.85 shown as a sensitivity. (3) `elo_trend_48m` works in ablation but with a mis-signed (-0.121) coefficient — it shades risers, not fading giants, the reverse of its intent. (4) `squad_club_coef` is redundant with market value and should be dropped for simplicity. None of these change the contender tier; they are credibility/robustness issues for the narrative, not the ranking.\n\n**What round-4/synthesis should target (and why we should stop building features).** mean_rps has plateaued hard: 0.21407 (r1) -> 0.21063 (r2) -> 0.21055 (r3), i.e. two consecutive rounds well under the 0.002 improvement gate — the workflow's documented early-stop condition. The marginal team-feature space is exhausted (each new r3 feature moves the metric by ~0.00003). Every remaining lever worth pulling is a SIMULATOR/calibration change, not a new feature: partial host gamma (m-3-01), selective favorite deflation (m-3-02), and a knockout-lambda regime (m-3-03). I recommend moving to synthesis now, applying m-3-01 (and ideally m-3-02) as judgement-capped priors, dropping squad_club_coef, and shipping the full 48-team bracket.\n\n**Bottom line.** A wide-open World Cup. Most likely champion: Brazil (~12%), but in a near-three-way tie with Argentina and Spain, with Spain the cleanest profile and France the strongest outside-the-top-three dark horse. Mexico's #4 is a host-gamma artifact to be trimmed. Confidence in the *winner* is low by construction and should be stated as such; confidence in the *contender SET* (Brazil/Argentina/Spain/France/England, plus the host lift) is high."
+  ,
+  "predicted_winner": "Brazil (model modal champion, 11.9% p_win) — but framed as 'most likely of a wide-open field,' NOT a favorite. My analyst pick for best value within the near-tied top tier is Spain (cleanest profile: youngest peak core, deep elite spine, rising trajectory, no KO-choke history). The single biggest caveat is that the modal champion went 0/2 in backtests and the three leaders sit within 2.6pt, so any of Brazil/Argentina/Spain winning is roughly equally plausible.",
+  "stop_recommendation": true,
+  "stop_rationale": "STOP and move to synthesis. (1) mean_rps has plateaued: -0.00344 (r1->r2) then -0.00008 (r2->r3) — two consecutive rounds far below the 0.002 gate, which is the workflow's explicit early-stop trigger. (2) The marginal team-feature space is exhausted — each new r3 feature moves the metric by ~0.00003, indistinguishable from 128-match noise, and I have ZERO new features I believe would move the needle (my only feature-side proposals this round are a REMOVAL and a sign-fix). (3) The board is face-valid and the worst artifact (Brazil's wc_deep_runs) is dead. (4) Every remaining lever I value is a simulator/calibration change for synthesis (partial host gamma, selective favorite deflation, knockout-lambda damp), not another iteration round. Continuing to add features would risk over-fitting a 128-match backtest for no real gain. Proceed to Phase 4: apply m-3-01 (and ideally m-3-02) as judgement-capped priors, drop squad_club_coef, and produce the final full-bracket prediction."
+}

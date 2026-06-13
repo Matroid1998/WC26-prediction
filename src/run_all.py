@@ -43,8 +43,8 @@ def stage_simulate(args) -> None:
     from .common.io import read_json, write_parquet
     from .features import build_team_features
     from .features.build_team_features import tournament_fixture
-    from .model import train
-    from .model.simulate import simulate_tournament, shootout_rates_from_features
+    from .model import bracket, train
+    from .model.simulate import simulate_wc48, shootout_rates_from_features
     from .viz.report import write_probability_csv
 
     as_of = config.WC_ASOF[config.LIVE_YEAR]
@@ -62,11 +62,14 @@ def stage_simulate(args) -> None:
         shoot = None
 
     t0 = time.time()
-    table = simulate_tournament(model, groups, hosts,
-                                n_sims=args.n_sims, seed=config.RANDOM_SEED, fmt="wc48",
-                                shootout_rates=shoot)
+    # one diag-bearing simulation feeds BOTH the championship table and the
+    # full-bracket prediction (Part B) so they are mutually consistent.
+    table, diag = simulate_wc48(model, groups, hosts,
+                                n_sims=args.n_sims, seed=config.RANDOM_SEED,
+                                shootout_rates=shoot, return_diag=True)
     write_parquet(table, "sim_2026")
     write_probability_csv(table)
+    bracket.predict(table, diag)
     top = table.head(5)
     print(f"[simulate] {args.n_sims:,} sims in {time.time() - t0:.1f}s; top5: "
           + ", ".join(f"{r.team} {r.p_win:.1%}" for r in top.itertuples()))

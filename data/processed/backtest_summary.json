@@ -3,13 +3,16 @@
     "year": 2018,
     "as_of": "2018-06-13",
     "n_matches_scored": 64,
-    "rps": 0.206,
-    "log_loss": 0.9727,
-    "brier": 0.57957,
-    "accuracy": 0.60938,
+    "rps": 0.20611,
+    "log_loss": 0.97301,
+    "brier": 0.57991,
+    "accuracy": 0.59375,
     "actual": "France",
     "champion_prob_rank_of_actual": 5,
-    "p_win_actual": 0.056,
+    "p_win_actual": 0.0587,
+    "champ_log_loss": 2.83532,
+    "champ_brier": 0.9844,
+    "favorite_shrink_alpha": 1.0,
     "top5": [
       "Brazil",
       "Spain",
@@ -18,44 +21,51 @@
       "France"
     ],
     "top5_p": [
-      0.2313,
-      0.1226,
-      0.1019,
-      0.0812,
-      0.056
+      0.232,
+      0.1347,
+      0.0971,
+      0.0776,
+      0.0587
     ]
   },
   "wc2022": {
     "year": 2022,
     "as_of": "2022-11-19",
     "n_matches_scored": 64,
-    "rps": 0.21526,
-    "log_loss": 1.02803,
-    "brier": 0.60742,
+    "rps": 0.21499,
+    "log_loss": 1.02738,
+    "brier": 0.60699,
     "accuracy": 0.54688,
     "actual": "Argentina",
     "champion_prob_rank_of_actual": 2,
-    "p_win_actual": 0.136,
+    "p_win_actual": 0.1263,
+    "champ_log_loss": 2.0691,
+    "champ_brier": 0.85371,
+    "favorite_shrink_alpha": 1.0,
     "top5": [
       "Brazil",
       "Argentina",
       "Spain",
-      "France",
-      "Portugal"
+      "Portugal",
+      "England"
     ],
     "top5_p": [
-      0.2548,
-      0.136,
-      0.0896,
-      0.0539,
-      0.053
+      0.2498,
+      0.1263,
+      0.0965,
+      0.0568,
+      0.0563
     ]
   },
-  "mean_rps": 0.21063,
+  "mean_rps": 0.21055,
+  "mean_champ_log_loss": 2.45221,
+  "mean_champ_brier": 0.91905,
   "params": {
     "xi_per_year": 0.1,
     "shrink_n0": 32.0,
     "gbm_enabled": true,
-    "gbm_blend_w": 0.45
+    "gbm_blend_w": 0.45,
+    "favorite_shrink_alpha": 1.0,
+    "host_gamma_frac": 0.65
   }
 }
