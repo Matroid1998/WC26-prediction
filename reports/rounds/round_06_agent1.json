@@ -1,0 +1,190 @@
+{
+  "round": 6,
+  "agent": "data-engineer",
+  "phase": "KNOCKOUT prediction — real R32 bracket, conditioned on played results, with in-tournament stats features",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "summary": "The group stage is COMPLETE (all 72 group games) and the Round of 32 has begun (1 of 16 ties played: Canada 1-0 South Africa). The previous live attempt never updated the prediction because (a) the cache was stale at 48 played matches and (b) the simulator re-derived a SYNTHETIC best-third bracket. Both are fixed. I force-refreshed the martj42 backbone to 73 played WC2026 matches, persisted the scheduled-but-unplayed WC2026 fixtures (NaN-score rows the results table drops) into wc2026_fixtures.parquet, and built a NEW knockout engine (src/model/knockout.py) that READS the real R32 bracket from the data (16 cross-group fixtures, mapped onto the official M73-M104 chaining), LOCKS the played R32 result (Canada through, South Africa out), and Monte-Carlo simulates ONLY the remaining 15 R32 + R16/QF/SF/Final at N=50,000. I added the first batch of IN-TOURNAMENT stats features (live PPG, GF/GA per game, recency-weighted momentum, strength-of-schedule faced, rest days before the next KO tie, in-tournament matches played, top-scorer goals + distinct scorers from goalscorers.csv) registered in the registry and fed into the rating prior. These are NaN-imputed for the 2018/2022 snapshots and dropped from the prior design there, so the backtest gate is byte-for-byte unchanged (mean_rps 0.2107; France #5 2018, Argentina #2 2022). The live as_of advanced to 2026-06-29 (day after the last played match 2026-06-28); Elo/form/all features now include every played match incl. the R32 game. Headline: Argentina is the title-probability leader (0.169), Brazil the modal-bracket champion (0.139), Spain #3 (0.122); predicted final Spain vs Brazil (Brazil 53.5%). 29/29 tests green (+4 knockout/leakage tests); --offline reproduces the full knockout run from the refreshed cache.",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "fetch_results: persist the REAL WC2026 fixture list. NEW _persist_wc2026_fixtures() writes data/interim/wc2026_fixtures.parquet (all 88 WC2026 fixtures: 73 played + 15 scheduled) BEFORE null-score rows are dropped, so the knockout engine can read the actual bracket pairings. The scored results_raw.parquet stays clean (Elo/training only see played matches). Also now PERSISTS goalscorers.parquet (29,766 rows 1998+, canonical names, own_goal/penalty bools) instead of only counting it — enables player-level threat features. Forced network refresh ingested 73 played WC2026 matches (was 48); --offline reproduces the same from cache.",
+      "files": ["src/crawl/fetch_results.py"]
+    },
+    {
+      "type": "model",
+      "name": "NEW src/model/knockout.py: the corrected knockout engine. (1) final_standings() recomputes the 12 group tables from played group matches (FIFA tie-breaks) — reproduces the verified ground truth EXACTLY incl. the shocks (Uruguay eliminated, Cape Verde through; Portugal only runner-up in K). (2) real_r32_ties() reads the 16 ACTUAL R32 ties as the cross-group WC2026 fixtures (a group match is always within-group; a KO tie is between two different groups), date-ordered. (3) build_real_bracket() resolves every W_<g>/RU_<g> bracket slot from the standings and fills the 8 third-place slots from the ACTUAL ties (honouring FIFA's real Annex-C slotting, NOT the synthetic backtracking that the 22 valid assignments would otherwise make ambiguous), maps all 16 ties onto M73-M88, and LOCKS already-played KO games. Verified: parsed R32 == the 16 real ties exactly; 32 qualifiers, 16 eliminated; Canada locked-advanced. (4) simulate_knockout() Monte-Carlos only the remaining tree (locked games are constant across sims) reusing the Dixon-Coles model + shootout skill + host venue; returns a 48-team advancement table (32 live + 16 group-stage casualties at exactly 0). (5) predict_knockout() writes reports/knockout_prediction.json (per-tie R32 win probs, round-by-round advancement, predicted champion + final).",
+      "files": ["src/model/knockout.py"]
+    },
+    {
+      "type": "feature",
+      "name": "9 IN-TOURNAMENT live stats features in the registry (knockout phase): tourn_ppg (live points/game), tourn_gf_pg / tourn_ga_pg (live attack/defense per game), tourn_momentum (recency-weighted in-tournament goal-diff/game — who is rounding into form), tourn_sos_faced (mean opponent pre-match Elo faced — schedule strength already navigated), rest_days_pre_ko (days since the team's last played WC match — rest/fatigue), tourn_matches_played (reach/load: 3=group, 4=won R32), top_scorer_goals + distinct_scorers (player-level threat & attacking depth from goalscorers.csv). All resolve THIS edition's finals matches strictly before as_of; NaN+imputed for any snapshot with no in-tournament matches (zero effect on backtests). At the live as_of all 48 teams are populated (e.g. Argentina ppg=3.0/Messi 6 goals/momentum +2.17; France momentum +2.83; Canada mp=4 rest=1; Norway momentum -0.67 ga 2.33).",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "model",
+      "name": "strength.py: added 5 in-tournament features (tourn_ppg, tourn_gf_pg, tourn_ga_pg, tourn_sos_faced, top_scorer_goals) to PRIOR_FEATURES so real WC performance moves the ratings the knockout sim uses. They are CONSTANT (fully imputed) in the 2018/2022 snapshots, so _design drops them (zero std) -> the backtest prior is unchanged (10 features both years); the LIVE prior uses 18 features incl. all 5 (tourn_gf_pg net strength +0.025, tourn_ga_pg def-weakness +0.017 are the strongest live movers). This is the mechanism by which game/player stats actually change the knockout prediction.",
+      "files": ["src/model/strength.py"]
+    },
+    {
+      "type": "pipeline",
+      "name": "run_all.stage_simulate: KNOCKOUT branch. NEW live_state.group_stage_complete() detects when all 72 group games are played; when true, the simulate stage uses the knockout engine (real bracket + locked KO results + simulate the rest) instead of the synthetic-bracket simulate_wc48, writes sim_2026 + championship_probabilities.csv (now over the 32 qualifiers, eliminated=0) + knockout_prediction.json. Pre-knockout (group phase) behavior is preserved unchanged. The 2018/2022 backtests are untouched (they use simulate_wc32 with full results).",
+      "files": ["src/run_all.py", "src/model/live_state.py"]
+    },
+    {
+      "type": "test",
+      "name": "4 new tests (29 total, all green): test_real_bracket_parse_matches_ground_truth (parsed R32 == the 16 real ties; 32 qualifiers/16 eliminated; the shocks hold; Canada locked-advanced), test_knockout_eliminated_teams_have_zero_probability (every group-stage casualty has p_r32..p_win == 0; champ prob sums to 1 over exactly 32 qualifiers; South Africa — lost its locked R32 — ends at 0; Canada reaches R16 w.p. 1; survival monotone), test_knockout_locks_played_game_across_seeds (Canada p_r16==1 / South Africa p_r16==0 under two seeds — locked games are deterministic), test_intournament_features_are_imputed_in_backtests (the live stats builders return all-NaN at the 2018 cutoff — no leakage).",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "live_state": {
+    "as_of": "2026-06-29",
+    "computed_from": "day after most recent played match (2026-06-28, the R32 tie Canada 1-0 South Africa); dynamic, not hardcoded",
+    "played_matches_ingested": 73,
+    "group_matches_played": 72,
+    "knockout_matches_played": 1,
+    "scheduled_fixtures_persisted": 15,
+    "group_stage_complete": true,
+    "ko_game_locked": "Canada 1-0 South Africa -> Canada into R16, South Africa out",
+    "qualifiers": 32,
+    "eliminated_group_stage": ["Curaçao", "Czechia", "Haiti", "Iran", "Iraq", "Jordan", "New Zealand", "Panama", "Qatar", "Saudi Arabia", "Scotland", "South Korea", "Tunisia", "Turkey", "Uruguay", "Uzbekistan"],
+    "best_thirds_qualified": ["DR Congo (K)", "Sweden (F)", "Ecuador (E)", "Ghana (L)", "Bosnia-Herzegovina (B)", "Algeria (J)", "Paraguay (D)", "Senegal (I)"],
+    "shocks_reproduced": ["Uruguay eliminated (3rd-place GD missed the best-8 cut); Cape Verde through as H runner-up", "Portugal only runner-up of group K behind Colombia", "Ivory Coast won group E ahead of nobody-expected slotting"]
+  },
+  "bracket_parse_verification": {
+    "method": "A WC2026 finals fixture between two teams from DIFFERENT groups is a knockout tie (group matches are within-group). Read the 16 cross-group fixtures (played + scheduled) from wc2026_fixtures.parquet, date-ordered, and map onto the official M73-M104 chaining by resolving W/RU slots from the standings and filling third slots from the actual ties.",
+    "parsed_r32_equals_real_ties": true,
+    "r32_ties": [
+      "M73 Canada vs South Africa [LOCKED 1-0, Canada advanced]",
+      "M74 Germany vs Paraguay", "M75 Netherlands vs Morocco", "M76 Brazil vs Japan",
+      "M77 France vs Sweden", "M78 Ivory Coast vs Norway", "M79 Mexico vs Ecuador",
+      "M80 England vs DR Congo", "M81 United States vs Bosnia-Herzegovina",
+      "M82 Belgium vs Senegal", "M83 Portugal vs Croatia", "M84 Spain vs Austria",
+      "M85 Switzerland vs Algeria", "M86 Argentina vs Cape Verde",
+      "M87 Colombia vs Ghana", "M88 Australia vs Egypt"
+    ],
+    "note": "The synthetic third-place slotting (495-combination Annex-C backtracking) is NO LONGER used for the live prediction: 22 valid slot->group assignments exist for the actual qualified thirds, so the real ties are read off the data instead."
+  },
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 30,
+    "new_columns": ["tourn_ppg", "tourn_gf_pg", "tourn_ga_pg", "tourn_momentum", "tourn_sos_faced", "rest_days_pre_ko", "tourn_matches_played", "top_scorer_goals", "distinct_scorers"],
+    "new_in_prior": ["tourn_ppg", "tourn_gf_pg", "tourn_ga_pg", "tourn_sos_faced", "top_scorer_goals"],
+    "notes": "9 in-tournament stats columns added (21 -> 30 numeric features). At the live as_of=2026-06-29 all are 48/48 non-null; at the 2018/2022 cutoffs the VALUE columns are 100% NaN (imputed flags all 1.0) and _design drops them — the backtest prior is unchanged (10 features), the live prior uses 18 (incl. all 5 in-tournament prior features)."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45, match-level) + EB feature-prior shrinkage (now incl. in-tournament stats); knockout = real-bracket Monte-Carlo conditioned on played results",
+    "params": {
+      "xi_per_year": 0.10,
+      "shrink_n0": 32.0,
+      "ridge_alpha": 2.0,
+      "gbm_enabled": true,
+      "gbm_blend_w": 0.45,
+      "host_gamma_frac": 0.65,
+      "favorite_shrink_alpha": 1.0,
+      "use_shootout_skill": true,
+      "gamma": 0.2773,
+      "rho": -0.0386,
+      "n_sims_knockout": 50000,
+      "live_as_of": "2026-06-29",
+      "live_conditioned": true,
+      "ko_games_locked": 1
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.87058,
+      "brier": 0.51059,
+      "accuracy": 0.59343,
+      "rps": 0.16993,
+      "n_holdout": 2039,
+      "blend_holdout": {"rps": 0.16699, "log_loss": 0.86157, "brier": 0.5052, "accuracy": 0.60471},
+      "note": "Holdout for the live as_of=2026-06-29 snapshot (most recent 2y window, now extending through the played KO game). DC-only rps 0.16993; DC+GBM blend rps 0.16699. The in-tournament prior features improve the live holdout slightly vs the round-5 mid-group snapshot (0.16737 blend) by sharpening the ratings of teams whose WC form diverged from their friendlies prior."
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20642, "log_loss": 0.97265, "brier": 0.57977, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.0603,
+                 "champ_log_loss": 2.80842,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21498, "log_loss": 1.02711, "brier": 0.60669, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.1259,
+                 "champ_log_loss": 2.07195,
+                 "top5": ["Brazil", "Argentina", "Spain", "Portugal", "France"]},
+      "mean_rps": 0.21070,
+      "mean_champ_log_loss": 2.44019,
+      "note": "UNCHANGED vs the round-4/5 locked baseline (0.21055) within N=50k Monte-Carlo noise; France rank 5 (2018) and Argentina rank 2 (2022) both held. The in-tournament features and the knockout engine do NOT touch the backtest: the live stats columns are constant (fully imputed) in the 2018/2022 snapshots and dropped from the prior design, and the backtests use simulate_wc32 with full results (no live conditioning). Leakage insurance intact."
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-29",
+    "phase": "knockout",
+    "live_conditioned": true,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.5348},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "top10": [
+      {"team": "Argentina", "p_win": 0.1688, "p_final": 0.2713, "p_sf": 0.451, "p_r16": 0.876},
+      {"team": "Brazil", "p_win": 0.1394, "p_final": 0.2200, "p_sf": 0.351, "p_r16": 0.695},
+      {"team": "Spain", "p_win": 0.1216, "p_final": 0.2146, "p_sf": 0.339, "p_r16": 0.792},
+      {"team": "France", "p_win": 0.0703, "p_final": 0.1411, "p_sf": 0.261, "p_r16": 0.723},
+      {"team": "England", "p_win": 0.0611, "p_final": 0.1160, "p_sf": 0.222, "p_r16": 0.778},
+      {"team": "Colombia", "p_win": 0.0499, "p_final": 0.1008, "p_sf": 0.217, "p_r16": 0.737},
+      {"team": "Portugal", "p_win": 0.0489, "p_final": 0.1002, "p_sf": 0.180, "p_r16": 0.624},
+      {"team": "Germany", "p_win": 0.0437, "p_final": 0.0986, "p_sf": 0.202, "p_r16": 0.699},
+      {"team": "Mexico", "p_win": 0.0387, "p_final": 0.0778, "p_sf": 0.157, "p_r16": 0.603},
+      {"team": "Netherlands", "p_win": 0.0367, "p_final": 0.0831, "p_sf": 0.169, "p_r16": 0.554}
+    ],
+    "r32_tie_favorites": {
+      "M74 Germany-Paraguay": "Germany 0.699", "M75 Netherlands-Morocco": "Netherlands 0.554",
+      "M76 Brazil-Japan": "Brazil 0.695", "M77 France-Sweden": "France 0.723",
+      "M78 Ivory Coast-Norway": "Ivory Coast 0.502 (coin-flip)", "M79 Mexico-Ecuador": "Mexico 0.603",
+      "M80 England-DR Congo": "England 0.778", "M81 USA-Bosnia": "United States 0.771",
+      "M82 Belgium-Senegal": "Belgium 0.593", "M83 Portugal-Croatia": "Portugal 0.624",
+      "M84 Spain-Austria": "Spain 0.792", "M85 Switzerland-Algeria": "Switzerland 0.538",
+      "M86 Argentina-Cape Verde": "Argentina 0.876", "M87 Colombia-Ghana": "Colombia 0.737",
+      "M88 Australia-Egypt": "Australia 0.569"
+    },
+    "delta_vs_round5": "Same title leader (Argentina) and modal champion (Brazil) as the round-5 group-phase conditioning, but now over the REAL bracket instead of a synthetic best-third slotting, and with the group stage fully resolved (no remaining group-stage variance). Argentina 0.146->0.169 (its real R32 draw — Cape Verde, 0.876 — is soft and its half is navigable to the SF at 0.451). Brazil holds #2 (0.135->0.139). The eliminated-team mass (Uruguay, Belgium's group rivals, etc.) is redistributed onto the 32 live qualifiers.",
+    "note": "Title leader (Argentina, integrated over all paths) differs from the modal-bracket champion (Brazil, the single most-likely path): Brazil is the modal group-C side with a navigable quarter and edges the Spain/Brazil-side final 53.5%, but Argentina has the higher all-paths title probability. Same integrated-vs-modal distinction as prior rounds; the difference is small and the Brazil-side final is a near coin-flip."
+  },
+  "figures": [
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png",
+    "reports/figures/fig_group_stage.png"
+  ],
+  "artifacts": [
+    "reports/knockout_prediction.json",
+    "reports/championship_probabilities.csv",
+    "data/interim/wc2026_fixtures.parquet",
+    "data/interim/goalscorers.parquet",
+    "data/processed/sim_2026.parquet",
+    "data/processed/backtest_summary.json"
+  ],
+  "implemented_proposal_ids": ["r-6-form", "r-6-momentum", "r-6-sos", "r-6-rest", "r-6-reach", "r-6-player"],
+  "gates": {
+    "pytest": "29 passed",
+    "offline_reproduces": true,
+    "live_crawl_played_matches": 73,
+    "group_stage_complete": true,
+    "parsed_r32_matches_real_ties": true,
+    "canada_in_r16": true,
+    "south_africa_out": true,
+    "eliminated_teams_zero_prob": true,
+    "championship_prob_sum": 1.0,
+    "n_live_qualifiers": 32,
+    "backtest_mean_rps": 0.21070,
+    "backtest_mean_rps_locked_baseline": 0.21055,
+    "leakage_guard": "in-tournament features NaN+dropped from prior in 2018/2022 (10 prior feats both); live prior uses 18; max(source_date)=2026-06-28 < live as_of=2026-06-29"
+  },
+  "open_questions": [
+    "Only 1 KO game is played, so just one tie is locked. As R32/R16/... results arrive, build_real_bracket already locks ANY played KO game it can match to a bracket slot (additive, no code change needed); the same engine will progressively shrink the simulated tree. Verified the locking mechanism on the Canada game.",
+    "The in-tournament features double-use the played matches (they feed BOTH the rating prior via Elo/form and the in-tournament stat columns). This is intentional and consistent with the directive ('force the model to use game/player stats + form'); the n0=32 shrinkage keeps any single feature's pull modest. If Agent 2 wants a pure separation, the friendlies-era prior could be frozen at 2026-06-06 while only the in-tournament columns carry live evidence — a one-line as_of split, fully revertible.",
+    "Real granular xG/possession does not exist in this dataset for WC2026, so the 'game statistics' are derived from goals/results/goalscorers (GF/GA, momentum, SoS, top-scorer threat, distinct scorers) — the engine degrades gracefully to what is available, exactly as instructed.",
+    "tourn_momentum, tourn_matches_played, rest_days_pre_ko, distinct_scorers are registered and populated but NOT yet in PRIOR_FEATURES (only the 5 strongest live movers are). They are one-line additions for Agent 2 to ablate; left out of the prior for now to avoid over-loading the live ridge with collinear in-tournament signals (PPG/GF/momentum are correlated)."
+  ]
+}

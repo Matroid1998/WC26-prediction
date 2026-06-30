@@ -1,0 +1,170 @@
+{
+  "round": 7,
+  "agent": "data-engineer",
+  "phase": "KNOCKOUT prediction — R32 underway (1/16 ties played); implement Agent-2 round-6 stats-feature proposals + per-tie rest fatigue",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "summary": "The knockout engine from round 6 was already correct (real bracket parsed, group games + the 1 played R32 conditioned, eliminated teams at 0). This round did a FRESH network crawl (confirmed 73 played WC2026 matches = 72 group + 1 R32, Canada 1-0 South Africa locked) and implemented Agent-2's round-6 HIGH/MEDIUM/LOW stats proposals as registered, toggleable, leakage-safe builders: scorer_concentration (replaces the perverse-signed raw top_scorer_goals), late_goal_balance (minute>=75 closing strength), clean_sheet_rate (KO defensive solidity), per-tie rest fatigue applied at the ACTUAL R32 dates (06-29..07-03) in the simulator, plus diagnostics (n_intourn_pen_scorers, momentum_resid/scorer_herfindahl disabled). The LIVE in-tournament prior block was trimmed + de-collinearized per Agent-2: DROPPED tourn_ppg (net~0, Elo-collinear) and top_scorer_goals (perverse, gf_pg-collinear), ADDED the 3 orthogonal stats. scorer_concentration now enters the prior with the predicted NEGATIVE net-strength sign (-0.029): the one-man-attack fragility is finally a USED signal. The 2018/2022 backtest gate is BYTE-IDENTICAL (mean_rps 0.2107; France rank 5, Argentina rank 2) — every new column is fully imputed at the pre-tournament cutoffs, so zero leakage. Live deltas vs round 6 are small and football-sane: Argentina 0.172->0.165 (Messi-heavy 0.75 concentration penalty), Spain 0.121->0.123 (best clean-sheet rate), Switzerland's R32 vs Algeria +0.024 (the +3-day rest edge), France -0.003 (concentration + 1-day-less rest). 34 tests green (+5 round-7). py -m src.run_all --offline reproduces the live knockout run from the refreshed cache.",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "FRESH network crawl (py -m src.crawl.fetch_results --force): re-pulled the martj42 backbone; ingested 73 PLAYED WC2026 matches (72 group + 1 R32) + 15 scheduled R32 fixtures persisted to wc2026_fixtures.parquet (88 total). PRINTED & asserted played==73. The cache was already current at 73; the forced refresh confirms it byte-for-byte from network.",
+      "files": ["src/crawl/fetch_results.py"]
+    },
+    {
+      "type": "feature",
+      "name": "scorer_concentration (r-7-conc, HIGH): top scorer's SHARE of in-tournament goals = max_i(g_i)/sum_i(g_i) over distinct non-own-goal scorers. Orthogonal to scoring volume (unlike raw top_scorer_goals which was 0.79-collinear with tourn_gf_pg and got a perverse near-zero coef). VERIFIED values: Argentina 0.75 (Messi 6/8), Brazil 0.571 (Vinicius+Cunha), Germany 0.30, Netherlands/Mexico 0.333 — exactly the strategist's numbers. Enters the prior with net_strength=-0.029 (NEGATIVE as predicted: more concentration = more KO-fragile).",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "late_goal_balance (r-7-late, HIGH): (late goals for - late goals against)/matches, late = minute>=75 (final 15'+stoppage, the KO-relevant slice). From the goalscorers 'minute' field (54 late non-own goals in WC2026). VERIFIED: Argentina +1.0, France/Germany +0.667 (strong closers); Bosnia -0.667 (leaks late, relevant to its R32 vs USA), Norway -0.333. Prior net_strength=+0.022 (positive: closers stronger).",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "clean_sheet_rate (r-7-def, MEDIUM): share of in-tournament matches with 0 conceded — a KO refinement of raw tourn_ga_pg. VERIFIED: Spain 1.0, Mexico 1.0 (0 conceded in the group), Argentina/Brazil 0.667; Germany/Netherlands 0.0. Prior coef_def_weakness=-0.027 (clean sheets => stronger defense), net_strength=+0.041.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "Diagnostics (registered, NOT in the prior): n_intourn_pen_scorers (r-7-pen, LOW — distinct in-game penalty scorers this WC, 8 pens total; reserved for an optional shootout-branch blend); momentum_resid (r-7-momresid, LOW — in-tournament momentum residualized vs Elo) and scorer_herfindahl (r-7-conc variant) are registered DISABLED for one-line ablation.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "model",
+      "name": "PER-TIE REST FATIGUE (r-7-rest, MEDIUM model-change): replaced the global rest_days_pre_ko snapshot with a per-tie adjustment at the ACTUAL R32 date. For a tie on date D between (a,b): bump each side's Dixon-Coles scoring rate by exp(kappa*clip(rest-mean_rest, -3, 3)), kappa=0.025. Applied ONLY to the 16 R32 ties (the only games with known dates/opponents in the data; deeper rounds symmetric => no effect). Added p_advance_from_rates() to DixonColesModel so adjusted rates resolve a tie identically to p_advance_knockout. r-7-rest adjusts 10 R32 ties; biggest = Switzerland +3d vs Algeria (+0.024). Toggleable (REST_ADJUST_ENABLED).",
+      "files": ["src/model/knockout.py", "src/model/match_model.py", "src/run_all.py"]
+    },
+    {
+      "type": "model",
+      "name": "TRIM + DE-COLLINEARIZE the LIVE in-tournament prior block (Agent-2 high-priority model-change): PRIOR_FEATURES live block reduced from {tourn_ppg, tourn_gf_pg, tourn_ga_pg, tourn_sos_faced, top_scorer_goals} to {tourn_gf_pg, tourn_ga_pg, tourn_sos_faced, scorer_concentration, late_goal_balance, clean_sheet_rate}. Dropped tourn_ppg (net~0, 0.85 Elo-collinear) and the perverse raw top_scorer_goals. Live prior now 19 features (was 18). Backtest untouched (all imputed there). Fully revertible.",
+      "files": ["src/model/strength.py"]
+    },
+    {
+      "type": "test",
+      "name": "5 new round-7 tests (34 total, all green): test_round7_intournament_features_imputed_in_backtests (the 5 new builders are NaN at the 2018 cutoff -> dropped from the backtest prior); test_scorer_concentration_and_late_balance_on_live_data (Argentina most concentrated >=0.6 and > Germany; late_goal_balance populated >=32 qualifiers, Argentina>0; clean_sheet_rate in [0,1], Spain>=Germany); test_scorer_concentration_orthogonal_sign_in_prior (prior USES scorer_concentration with NEGATIVE net effect; top_scorer_goals/tourn_ppg no longer in PRIOR_FEATURES); test_rest_adjustment_favors_fresher_side (equal strength: more rest strictly raises advance prob; equal rest = 0.5 coin flip); test_real_bracket_rest_multipliers_are_sane (16 finite positive mults, locked tie=(1,1), Switzerland mult > Algeria). The round-6 ground-truth bracket + eliminated-zero tests are retained.",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 34,
+    "new_columns": ["scorer_concentration", "late_goal_balance", "clean_sheet_rate", "n_intourn_pen_scorers", "scorer_herfindahl(disabled)", "momentum_resid(disabled)"],
+    "live_prior_features": 19,
+    "notes": "scorer_concentration imputed for 1/48 teams (a 0-goal eliminated side); late_goal_balance & clean_sheet_rate populated 48/48. Old diagnostics (top_scorer_goals, distinct_scorers, tourn_ppg) retained in the table for Agent 2 but dropped from the prior."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage; real-bracket knockout sim conditioned on 73 played WC2026 matches (group + 1 R32) with per-tie rest fatigue",
+    "params": {
+      "xi_per_year": 0.10,
+      "shrink_n0": 32.0,
+      "ridge_alpha": 2.0,
+      "host_gamma_frac": 0.65,
+      "favorite_shrink_alpha": 1.0,
+      "use_shootout_skill": true,
+      "rest_adjust_enabled": true,
+      "rest_kappa": 0.025,
+      "rest_clip": 3.0,
+      "n_sims_final": 50000,
+      "live_as_of": "2026-06-29",
+      "live_conditioned": true,
+      "knockout_phase": true,
+      "ko_games_locked": 1
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.87058,
+      "brier": 0.51187,
+      "accuracy": 0.59343,
+      "rps": 0.16993,
+      "n_holdout": 2039,
+      "note": "DC-only holdout at the live as_of=2026-06-29 (most-recent-2y window ending mid-tournament). UNCHANGED vs round 6 (the in-tournament feature changes touch only the strength PRIOR, not the DC fit / holdout scoring)."
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20642, "log_loss": 0.97265, "brier": 0.57693, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.060,
+                 "champ_log_loss": 2.80842,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21498, "log_loss": 1.02711, "brier": 0.60688, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.126,
+                 "champ_log_loss": 2.07195,
+                 "top5": ["Brazil", "Argentina", "Spain", "Portugal", "France"]},
+      "mean_rps": 0.2107,
+      "mean_champ_log_loss": 2.44019,
+      "note": "BYTE-IDENTICAL to the round-5/6 locked baseline. All round-7 in-tournament columns (scorer_concentration, late_goal_balance, clean_sheet_rate) are fully imputed (constant) at the 2018/2022 cutoffs -> dropped by strength._design (zero std) -> zero effect on the gate. The per-tie rest term lives only in the wc48 knockout path (the wc32 backtests pass no rest_mult). Leakage insurance intact: max(source_date)=2026-06-28 < live as_of=2026-06-29."
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-29",
+    "phase": "knockout",
+    "live_conditioned": true,
+    "ko_games_played": 1,
+    "qualifiers": 32,
+    "eliminated_group_stage": 16,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "top10": [
+      {"team": "Argentina", "p_win": 0.165},
+      {"team": "Brazil", "p_win": 0.1401},
+      {"team": "Spain", "p_win": 0.1226},
+      {"team": "France", "p_win": 0.0677},
+      {"team": "England", "p_win": 0.062},
+      {"team": "Colombia", "p_win": 0.051},
+      {"team": "Portugal", "p_win": 0.0494},
+      {"team": "Germany", "p_win": 0.0435},
+      {"team": "Mexico", "p_win": 0.0405},
+      {"team": "Netherlands", "p_win": 0.0351}
+    ],
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.532},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "delta_vs_round6": "Argentina 0.172->0.165 (-0.007: scorer_concentration 0.75 one-man-Messi-attack penalty + Cape Verde fresher in R32); Brazil 0.138->0.140 (steady); Spain 0.121->0.123 (+0.002: best clean-sheet rate 1.0, defensive-solidity boost); France 0.068->0.068 (concentration penalty ~offset by path); Mexico 0.035->0.041 (+: clean-sheet 1.0, fresher in R32 vs Ecuador). Per-tie rest deltas (signed, all small): Switzerland-Algeria +0.024 (SUI +3d rest), Mexico-Ecuador +0.013, Ivory Coast-Norway +0.012, France-Sweden -0.011 (France 1d less), Argentina-CapeVerde -0.007. Leaderboard ORDER unchanged at the top; the changes remove a perverse-signed feature and price one-man-attack fragility + KO closing + rest, exactly as Agent-2 proposed.",
+    "r32_favorites": {
+      "M73": "Canada (LOCKED 1-0 South Africa)", "M74": "Germany 0.695", "M75": "Netherlands 0.545",
+      "M76": "Brazil 0.700", "M77": "France 0.712", "M78": "Ivory Coast 0.515", "M79": "Mexico 0.615",
+      "M80": "England 0.783", "M81": "United States 0.766", "M82": "Belgium 0.592", "M83": "Portugal 0.622",
+      "M84": "Spain 0.797", "M85": "Switzerland 0.560", "M86": "Argentina 0.868", "M87": "Colombia 0.737",
+      "M88": "Australia 0.577"
+    },
+    "note": "Title leader (Argentina, all-paths integrated) differs from the modal-bracket champion (Brazil, single most-likely path) because Brazil and Argentina are in the SAME half (semifinal) and cap each other — same integrated-vs-modal distinction as rounds 5/6, confirmed by Agent-2's verbatim M-number trace."
+  },
+  "verification": {
+    "played_wc2026": 73,
+    "played_assertion": "PASS (72 group + 1 R32)",
+    "fresh_network_crawl": true,
+    "parsed_r32_matches_ground_truth": true,
+    "canada_in_r16": true,
+    "south_africa_out": true,
+    "eliminated_zero": "Uruguay/South Korea/Scotland/Saudi Arabia/(+12 more) all p_win==0.0",
+    "prob_sum_over_32_qualifiers": 1.0,
+    "prob_sum_over_eliminated": 0.0,
+    "pytest": "34 passed",
+    "offline_reproduces": true,
+    "backtest_mean_rps": 0.2107,
+    "leakage_guard": "max(source_date)=2026-06-28 < live as_of=2026-06-29"
+  },
+  "figures": [
+    "reports/figures/fig_bracket.png",
+    "reports/figures/fig_group_stage.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png"
+  ],
+  "artifacts": [
+    "reports/knockout_prediction.json",
+    "reports/championship_probabilities.csv",
+    "reports/round_reach_probabilities.csv",
+    "data/processed/backtest_summary.json",
+    "data/processed/sim_2026.parquet"
+  ],
+  "implemented_proposal_ids": ["r-7-conc (scorer_concentration, HIGH)", "r-7-late (late_goal_balance, HIGH)", "r-7-def (clean_sheet_rate, MEDIUM)", "r-7-rest (per-tie rest fatigue, MEDIUM)", "trim+de-collinearize live prior block (HIGH model-change)", "r-7-pen (n_intourn_pen_scorers, LOW diagnostic)", "r-7-momresid (momentum_resid, LOW, disabled)"],
+  "open_questions": [
+    "shootout_reach_skill (LOW): n_intourn_pen_scorers is built but NOT yet blended into the simulator's shootout branch (kept as a diagnostic). A small blend shootout_skill_blended = w*shootout_rate_shrunk + (1-w)*logistic(n_pen) is a one-line add in shootout_rates_from_features if Agent 2 wants it active; deferred as the strategist rated it low-magnitude.",
+    "Per-tie rest currently covers only R32 (the only dated/known ties). Once R16 fixtures are dated in the data, the same _r32_rest_multipliers logic extends to them; deeper rounds remain symmetric until their participants/dates exist.",
+    "The path-vs-strength decomposition (Agent-2 medium reporting proposal: re-simulate each contender into a neutral path to separate 'draw dividend' from strength) is NOT yet implemented — pure reporting, no model risk; flagged for next round to make the Argentina-lead/France-deficit caveat legible.",
+    "scorer_concentration is NaN for 1 eliminated 0-goal team (median-imputed, irrelevant to the KO field). late_goal_balance/clean_sheet_rate populate all 32 qualifiers."
+  ]
+}

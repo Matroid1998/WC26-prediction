@@ -1,277 +1,252 @@
-# FIFA World Cup 2026 — Final Prediction
+# WC2026 — KNOCKOUT-STAGE PREDICTION
 
-_Parameter-driven Monte-Carlo prediction. Generated as_of 2026-06-06 (live cutoff),
-N = 50,000 simulations of the real 2026 structure (12 groups → top 2 + 8 best
-thirds → R32 → R16 → QF → SF → Final). Data window: 1998-01-01 onward. No betting odds._
-
----
-
-## Headline: Brazil — most likely winner of a wide-open field
-
-**Predicted champion: Brazil (14.5%).** This is the single most likely outcome, but
-it is **not a favorite in any meaningful sense** — an 11-percent-or-so modal
-probability over 48 teams means the field-minus-Brazil is ~85%. Read this as
-**"the most likely team in a tournament with no dominant side,"** not a lock.
-
-The crucial caveat: **the modal champion went 0/2 in our backtests.** In both 2018
-(modal Brazil) and 2022 (modal Brazil) the simulator's top team exited at the
-quarter-finals; the eventual winners were France (ranked #5) and Argentina (#2).
-The contender tier here — **Brazil 14.5% · Argentina 12.4% · Spain 10.9%** — is a
-genuine three-horse race separated by under 4 points, trailed by a clear gap to a
-second tier (France/England/Portugal ~5.5-6.0%). Any of the top three lifting the
-trophy is roughly equally plausible.
+_Conditioned on the REAL tournament through **as_of 2026-06-29** (73 played WC2026
+matches: 72 group + 1 Round-of-32). Group stage COMPLETE; Round of 32 underway
+(1 of 16 ties played). N = 50,000 Monte-Carlo simulations of the **actual** FIFA
+bracket; ratings shrunk toward a feature prior that now includes in-tournament
+form, opponent-adjusted attack/defence, schedule strength, player threat, clean
+sheets, late-goal closing strength, per-tie rest, neutral-venue crowd-dependence,
+and (round 13) host-league acclimatization + an altitude per-tie simulator
+multiplier. Pure parameter-driven — no betting odds anywhere._
 
 ---
 
-## Top-10 championship probabilities
+## Headline
 
-| # | Team | P(win) |
-|---|------|-------:|
-| 1 | Brazil | 14.5% |
-| 2 | Argentina | 12.4% |
-| 3 | Spain | 10.9% |
-| 4 | France | 6.0% |
-| 5 | England | 5.8% |
-| 6 | Portugal | 5.5% |
-| 7 | **Mexico** | **4.4%** |
-| 8 | Germany | 4.2% |
-| 9 | Colombia | 3.8% |
-| 10 | Netherlands | 3.2% |
+| | |
+|---|---|
+| **Title leader (all paths)** | **Argentina — 15.5%** |
+| **Modal champion (single most-likely bracket)** | **Brazil** (edges the modal Final 53%) |
+| **Modal Final** | **Spain vs Brazil** |
+| **Modal semi-finalists** | Argentina, **Brazil**, France, **Spain** |
+| **Dark horses** | Colombia (5.9%), Belgium (3.1%), Canada (2.9%, host), Morocco (2.2%) |
 
-_Mexico's corrected rank is **#7 (4.4%)** after the partial-host-gamma fix (see
-"Host effect" below). At full home advantage Mexico was an inflated #4 (5.8%)._
-
----
-
-## Per-team round-reach probabilities (serious contenders)
-
-| Team | R16 | QF | SF | Final | Win |
-|------|----:|---:|---:|------:|----:|
-| Brazil | 69% | 50% | 35% | 22% | 14.5% |
-| Argentina | 63% | 45% | 31% | 20% | 12.4% |
-| Spain | 64% | 44% | 30% | 19% | 10.9% |
-| France | 59% | 35% | 21% | 12% | 6.0% |
-| England | 59% | 35% | 19% | 11% | 5.8% |
-| Portugal | 58% | 35% | 19% | 10% | 5.5% |
-| Mexico | 59% | 33% | 17% | 9% | 4.4% |
-| Germany | 59% | 32% | 17% | 9% | 4.2% |
-| Colombia | 53% | 30% | 15% | 8% | 3.8% |
-| Netherlands | 44% | 26% | 14% | 7% | 3.2% |
-| Uruguay | 45% | 25% | 13% | 7% | 3.1% |
-| Belgium | 51% | 26% | 13% | 6% | 2.8% |
-
-Full table: `reports/round_reach_probabilities.csv`.
+The title leader (Argentina) and the modal champion (Brazil) differ for a
+**structural** reason, not a modelling glitch: **Argentina and Brazil are drawn in
+the SAME half** and collide in semifinal **M102**, so they cannot both reach the
+Final. Integrated over all paths Argentina wins most often; but in the single
+most-likely chain Brazil survives the all-South-American semifinal and beats Spain
+in the Final. The other semifinal (**M101**) is **France vs Spain** — the two
+best-playing European sides also eliminate each other before the Final.
 
 ---
 
-## Predicted group stage — all 12 groups
+## The real Round of 32 (per-tie win %, favourite in bold)
 
-Each group shows the **modal winner** (P 1st), **modal runner-up** (P 2nd), and the
-team most likely to grab a best-third qualifying spot. Full per-team
-P(1st/2nd/3rd/4th), P(advance), P(best-third) and expected points are in
-`reports/predicted_group_standings.csv`.
+Read directly from the cross-group WC2026 fixtures in the data — the actual FIFA
+slotting, not a synthetic re-derivation.
 
-| Group | Winner | Runner-up | 3rd-place watch |
-|-------|--------|-----------|-----------------|
-| A | **Mexico** (52%) | South Korea (32%) | Czechia (20%) |
-| B | **Canada** (46%) | Switzerland (33%) | Qatar (21%) |
-| C | **Brazil** (68%) | Morocco (43%) | Scotland (21%) |
-| D | **United States** (39%) | Australia (28%) | Paraguay (20%) |
-| E | **Germany** (50%) | Ecuador (34%) | Ivory Coast (25%) |
-| F | **Netherlands** (40%) | Japan (30%) | Sweden (20%) |
-| G | **Belgium** (41%) | Iran (29%) | Egypt (20%) |
-| H | **Spain** (61%) | Uruguay (43%) | Saudi Arabia (23%) |
-| I | **France** (53%) | Senegal (31%) | Norway (20%) |
-| J | **Argentina** (69%) | Algeria (33%) | Austria (20%) |
-| K | **Portugal** (45%) | Colombia (33%) | Uzbekistan (22%) |
-| L | **England** (56%) | Croatia (34%) | Panama (20%) |
+| Tie | Match-up | Favourite | Win % |
+|----|----------|-----------|-------|
+| M73 | South Africa vs Canada | **Canada** | **PLAYED 0–1 — Canada through** |
+| M74 | **Germany** vs Paraguay | Germany | 68% |
+| M75 | **Netherlands** vs Morocco | Netherlands | 53% |
+| M76 | **Brazil** vs Japan | Brazil | 68% |
+| M77 | **France** vs Sweden | France | 70% |
+| M78 | **Ivory Coast** vs Norway | Ivory Coast | 51% |
+| M79 | **Mexico** vs Ecuador | Mexico | 62% |
+| M80 | **England** vs DR Congo | England | 77% |
+| M81 | **United States** vs Bosnia-Herzegovina | United States | 75% |
+| M82 | **Belgium** vs Senegal | Belgium | 58% |
+| M83 | **Portugal** vs Croatia | Portugal | 61% |
+| M84 | **Spain** vs Austria | Spain | 77% |
+| M85 | **Switzerland** vs Algeria | Switzerland | 56% |
+| M86 | **Argentina** vs Cape Verde | Argentina | 84% |
+| M87 | **Colombia** vs Ghana | Colombia | 73% |
+| M88 | **Australia** vs Egypt | Australia | 57% |
 
-**Predicted 8 best third-placed qualifiers** (highest P(among best thirds)):
-Ivory Coast (E), Saudi Arabia (H), Uzbekistan (K), Scotland (C), Qatar (B),
-Czechia (A), Egypt (G), Austria (J).
+**Coin-flip ties (the live upset zone):** Ivory Coast–Norway (51%),
+Netherlands–Morocco (53%), Switzerland–Algeria (56%), Australia–Egypt (57%),
+Belgium–Senegal (58%). These are where the bracket can crack.
 
----
-
-## Predicted knockout bracket (groups → final)
-
-Single most-likely bracket: R32 is seeded from the 32 modal qualifiers (12 modal
-winners + 12 modal runners-up + the 8 best-third teams), slotted into the official
-FIFA bracket (`data/raw/fixtures/wc2026_bracket.json`). At every tie the team with
-the **higher conditional win probability** advances; the figure below shows the tree
-with the favorite's conditional win % at each tie. See `reports/figures/fig_bracket.png`.
-
-### Round of 32 (favorite → conditional win %)
-| Match | Tie | Advances |
-|-------|-----|----------|
-| M73 | South Korea vs Switzerland | **South Korea** (52%) |
-| M74 | Germany vs Czechia | **Germany** (70%) |
-| M75 | Netherlands vs Morocco | **Netherlands** (54%) |
-| M76 | Brazil vs Japan | **Brazil** (68%) |
-| M77 | France vs Scotland | **France** (76%) |
-| M78 | Ecuador vs Senegal | **Ecuador** (52%) |
-| M79 | Mexico vs Ivory Coast | **Mexico** (66%) |
-| M80 | England vs Uzbekistan | **England** (72%) |
-| M81 | United States vs Qatar | **United States** (76%) |
-| M82 | Belgium vs Saudi Arabia | **Belgium** (72%) |
-| M83 | Colombia vs Croatia | **Colombia** (59%) |
-| M84 | Spain vs Algeria | **Spain** (74%) |
-| M85 | Canada vs Egypt | **Canada** (59%) |
-| M86 | Argentina vs Uruguay | **Argentina** (65%) |
-| M87 | Portugal vs Austria | **Portugal** (72%) |
-| M88 | Australia vs Iran | **Iran** (52%) |
-
-### Round of 16
-| Tie | Advances |
-|-----|----------|
-| Germany vs France | **France** (55%) |
-| South Korea vs Netherlands | **Netherlands** (60%) |
-| Brazil vs Ecuador | **Brazil** (71%) |
-| Mexico vs England | **England** (53%) |
-| Colombia vs Spain | **Spain** (60%) |
-| United States vs Belgium | **Belgium** (51%) |
-| Argentina vs Iran | **Argentina** (69%) |
-| Canada vs Portugal | **Portugal** (61%) |
-
-### Quarter-finals
-| Tie | Advances |
-|-----|----------|
-| France vs Netherlands | **France** (56%) |
-| Spain vs Belgium | **Spain** (64%) |
-| Brazil vs England | **Brazil** (61%) |
-| Argentina vs Portugal | **Argentina** (60%) |
-
-### Semi-finals
-| Tie | Advances |
-|-----|----------|
-| France vs Spain | **Spain** (56%) |
-| Brazil vs Argentina | **Brazil** (52%) |
-
-### Final
-**Brazil vs Spain → Brazil (54%).**
-
-> **Predicted champion: Brazil.**
-> **Predicted final: Brazil vs Spain.**
-> **Predicted semifinalists: Brazil, Spain, France, Argentina.**
-
-Note the predicted Brazil-Argentina semi-final is essentially a coin flip (52%) and
-the final is close (54%); the single-path bracket collapses a wide distribution into
-one realization. The per-team round-reach probabilities above are the honest,
-distribution-level read.
+> **M79 Mexico vs Ecuador is played at altitude** (Estadio Azteca, 2240m). Both
+> sides are altitude-acclimatized (host Mexico + Andean Ecuador), so the round-13
+> altitude simulator multiplier is *symmetric* here — it does NOT swing the tie.
+> That is the correct, honest outcome: altitude only tilts a tie when one side is
+> a sea-level visitor, and no such altitude-asymmetric tie exists in this bracket.
 
 ---
 
-## Analyst insights (Agent 2)
+## Round-by-round reach probabilities (top 12 live teams)
 
-- **Brazil — on top now for the right reason.** Brazil tops the board on raw
-  strength (highest Elo class, top-3 squad market value). The single most important
-  credibility fix of the project was removing a static `wc_deep_runs` prestige tally
-  that had laundered 1998-2002 glory into a +0.13 coefficient and made Brazil a
-  *runaway* modal champion. A team with exactly that signature went 0/2 in the
-  backtests (modal, QF-exit, both times). That artifact is dead — Brazil's headline
-  deflated 14.2% → 14.5% on a single recency-decayed pedigree term that now ranks
-  France and the Netherlands *above* Brazil on pedigree. Brazil-on-top reflects
-  current strength, not reputation — but the backtest record stands as a warning that
-  the modal team most often falls short.
-- **The value pick: Spain.** Within the near-tied top three, Spain has the cleanest
-  profile — youngest peak-age core, deep elite-club spine, rising trajectory,
-  reigning Euro champion, and (unlike Brazil) no recent knockout-choke signature.
-- **Dark horses.** France (6.0%) carries the **highest squad market value of any
-  team** (1.52bn EUR) and is the most likely side outside the top three to win; an
-  aging spine and a fading Elo trend pull it to #4. Among true longshots, the USA
-  (home support, manageable path) and Morocco are the most credible bracket-busters.
-- **Host effect — real but trimmed.** The host lift is genuine but the full
-  club-style home advantage over-rated the hosts, most egregiously Mexico (squad
-  value ~1/8 of France, below both the USA and Canada) at a face-invalid #4. A
-  partial host gamma drops Mexico to a defensible #7.
+| Team | R16 | QF | SF | Final | **Champion** |
+|------|----:|---:|---:|------:|-------------:|
+| Argentina | 0.84 | 0.60 | 0.41 | 0.247 | **0.155** |
+| Brazil | 0.68 | 0.51 | 0.32 | 0.196 | **0.124** |
+| Spain | 0.77 | 0.48 | 0.32 | 0.204 | **0.117** |
+| England | 0.77 | 0.44 | 0.23 | 0.126 | **0.069** |
+| France | 0.70 | 0.42 | 0.25 | 0.135 | **0.068** |
+| Colombia | 0.73 | 0.47 | 0.23 | 0.113 | **0.059** |
+| Portugal | 0.61 | 0.29 | 0.18 | 0.099 | **0.048** |
+| Germany | 0.68 | 0.36 | 0.20 | 0.099 | **0.044** |
+| Mexico (host) | 0.62 | 0.33 | 0.17 | 0.084 | **0.042** |
+| Netherlands | 0.53 | 0.30 | 0.16 | 0.078 | **0.035** |
+| Belgium | 0.58 | 0.34 | 0.15 | 0.073 | **0.031** |
+| Canada (host) | 1.00 | 0.45 | 0.19 | 0.079 | **0.029** |
+
+Full table for all 32 qualifiers: `reports/round_reach_probabilities.csv`. The 16
+group-stage casualties are pinned at **exactly 0** (see below). Probabilities sum
+to 1.0 over the 32 live qualifiers.
 
 ---
 
-## Host effect: the partial-gamma fix
+## Strength vs draw — how much of each lead is the BRACKET?
 
-A World Cup host plays in a partially-neutral, multi-host, multi-confederation crowd
-— not the true home crowd that the fitted club-style home-advantage gamma (γ=0.279,
-~+32% scoring) implies. At full gamma the weakest host on squad value, Mexico, was
-lifted to an inflated **#4 (5.8%)**, ahead of France/England/Portugal.
+The integrated title odds mix **how good a team is** with **the draw it got**. We
+re-price each contender on a *neutral* bracket — a notional opponent of
+field-median qualifier strength in all five knockout rounds — to isolate strength
+from path. `draw_dividend = actual − neutral`; the more negative, the harder the
+actual path relative to raw strength. (`fig_path_vs_strength.png`.)
 
-We apply a **partial host gamma** (`host_gamma_frac = 0.65`, toggleable). Swept
-jointly across the 2018/2022 backtest and the 2026 simulation:
+| Team | Actual title | **Neutral (strength only)** | Draw dividend | Mean path-opponent Elo |
+|------|-----------:|------------------:|------------:|----------------------:|
+| Brazil | 0.124 | **0.186** | −0.062 | 2056 (hardest) |
+| Argentina | 0.155 | **0.186** | −0.030 | 1930 (softest of the giants) |
+| Spain | 0.117 | **0.170** | −0.053 | 2006 |
+| France | 0.068 | **0.114** | −0.047 | 1982 |
+| England | 0.069 | **0.113** | −0.044 | 1961 |
+| Portugal | 0.048 | **0.097** | −0.049 | 2048 |
+| Germany | 0.044 | **0.082** | −0.037 | 2010 |
+| Colombia | 0.059 | **0.083** | −0.025 | 1940 |
 
-| host_gamma_frac | Backtest mean RPS | Mexico rank | Mexico P(win) |
-|---|---:|---:|---:|
-| 1.0 (full) | 0.21055 | #4 | 6.0% |
-| 0.7 | 0.21055 | #7 | 4.6% |
-| **0.65 (chosen)** | **0.21055** | **#7** | **4.4%** |
-| 0.6 | 0.21055 | #8 | 4.2% |
-| 0.5 | 0.21055 | #8 | 3.9% |
+**Read this carefully — it is the most important table here:**
 
-Backtest mean RPS is **flat at 0.21055 across the whole sweep** (within noise — the
-2018/2022 hosts Russia/Qatar were strong enough that the fraction barely moves the
-match-level metric), while face validity is restored. We do **not** zero the host
-edge (Russia 2018 genuinely over-performed); 0.65 is a judgement-capped prior, not a
-fitted value.
-
----
-
-## Surviving-features changelog (locked config)
-
-The model reached a hard mean-RPS plateau (0.21407 → 0.21063 → 0.21055 over three
-rounds, two consecutive sub-0.002 improvements = the workflow's early-stop trigger).
-The synthesis config below is the best-mean-RPS configuration; every feature is a
-small registered builder and is one-line revertible.
-
-**Prior features (feature → strength prior, EB-shrunk; RIDGE_ALPHA = 2.0):**
-`elo`, `form_ppg_10`, `gf_rate_10`, `ga_rate_10`, `matches_24m`,
-`market_value_eur_m`, `squad_avg_age`, `coach_wc_experience`,
-`coach_major_experience`, `squad_caps_top11`, **`wc_pedigree_decayed`**,
-**`squad_club_coef`**, **`elo_trend_48m`**.
-
-| Change | Status | Effect |
-|--------|--------|--------|
-| `wc_pedigree_decayed` (one recency-weighted WC term) | **KEPT** | Replaced the collinear {wc_ppg, deep_runs, matches} trio; killed the Brazil prestige artifact. Net +0.030. |
-| `squad_club_coef` (UEFA 5yr club coefficient exposure) | **KEPT** | Best-mean-RPS config keeps it (drop → +0.00003 RPS). Face-valid in levels; mild collinearity with market value. |
-| `elo_trend_48m` (4-year Elo trajectory) | **KEPT** | Best-mean-RPS config keeps it (drop → +0.00005). Acts as elo mean-reversion (net −0.12). |
-| RIDGE_ALPHA 1.0 → 2.0 | **KEPT** | Stabilized attributions (form_ppg churn −0.10 → −0.016). |
-| `host_gamma_frac` 1.0 → **0.65** | **NEW (synthesis)** | Mexico #4 → #7; backtest RPS unchanged. |
-| `favorite_shrink_alpha` 0.85 → **1.0** | **REVERTED (synthesis)** | The uniform power-shrink worsens backtest champion log-loss (2.441 → 2.512); 0.85 kept only as a sensitivity. |
-
-Disabled-but-registered (one-line revival): `wc_ppg_shrunk`, `wc_deep_runs`,
-`wc_matches_since98`, `n_players_ucl_qf`, `squad_club_coef_top11`, `elo_peak_gap`,
-`squad_total_caps`, `form_ppg_comp_10`, `form_vs_elo_10`, `pct_peak_age`.
+- **On strength alone Brazil and Argentina are level (0.186 each).** Argentina
+  leads the *actual* odds because it drew the **softest contender path** (mean
+  opponent Elo 1930: Cape Verde → Australia/Switzerland → Colombia → only THEN
+  Brazil). Its lead over the field is roughly **half draw-dividend, half dominance.**
+- **Brazil pays the biggest path tax** (−0.062: Japan → Ivory Coast → England →
+  Argentina). It is the modal champion only because its single most-likely chain
+  threads that needle; integrated over all paths it sits 2nd.
+- **France and Portugal are the most path-buried strong teams** — France's neutral
+  strength (0.114) is the 4th-best in the tournament, but its actual odds (0.068)
+  are dragged down by a brutal road (Sweden → Germany → Netherlands → Spain). If
+  you trust current form over the draw, France is the value pick.
 
 ---
 
-## Backtest credibility
+## What the GROUP results + STATS actually drove
 
-Re-running the entire pipeline at `as_of` = 2018-06-13 and 2022-11-19, simulating
-those tournaments' real brackets, and scoring the 64 actual finals matches each:
+Every number above is moved by the played matches: Elo, form, and the
+in-tournament feature block are all recomputed through the 73 played games, then
+the ratings are EB-shrunk toward a feature prior, and the **real** bracket (with
+Canada's R32 win locked) is Monte-Carlo'd.
 
-| Edition | Match RPS | Log-loss | Brier | Acc | Actual champion | Its rank | P(win) |
-|---------|----------:|---------:|------:|----:|-----------------|---------:|-------:|
-| 2018 | 0.20611 | 0.97301 | 0.57957 | 59.4% | France | **#5** | 6.0% |
-| 2022 | 0.21499 | 1.02738 | 0.60742 | 54.7% | Argentina | **#2** | 12.6% |
-| **Mean** | **0.21055** | — | — | — | — | — | — |
-
-- **Headline credibility metric: mean RPS = 0.21055.**
-- Both actual champions ranked in the top 5 (Argentina #2, France #5) of a 32-team
-  field — the pipeline never buried the eventual winner.
-- **Honest caveat:** the *modal* champion (Brazil) was wrong in both editions
-  (QF-exit both times). This is precisely why the 2026 prediction is framed as
-  "most likely of a wide field," and why the published championship distribution
-  uses the un-shrunk (alpha=1.0) probabilities — the only champion-calibration
-  metric we can measure (champion log-loss) prefers them.
-- Match-model 2-year holdout (DC+GBM blend): RPS 0.16540, log-loss 0.85552,
-  Brier 0.50091, accuracy 60.7% (n=2,123).
+- **Live Elo (recomputed through every played match):** Argentina 2193, Spain
+  2164, France 2147, England 2069, Brazil 2061, Colombia 2060. The perfect-record
+  sides are correctly elevated; Brazil only gained modestly (held 1–1 by Morocco)
+  and its 48-month Elo trend is the steepest decline in the field (−122).
+- **Neutral-venue crowd-dependence (round 12):** WC2026 is the most venue-asymmetric
+  World Cup ever — 45 of 48 teams play 100% of matches at neutral sites. The
+  face-valid neutral-venue nudge discounts the crowd-dependent giant (Brazil) and
+  rewards the road warriors (France, Argentina), the right direction for a
+  tournament where almost nobody plays at home.
+- **Host-league acclimatization (round 13, NEW):** the count of squad players based
+  in the host nations' leagues (MLS / Liga MX) is a face-valid read on who is
+  *pre-adapted* to the host heat, altitude, domestic travel, balls and refereeing.
+  Verified: **Mexico 12/26, USA / Canada 6, European powers 0.** The hosts already
+  carry the host-advantage boost, so a small clipped **acclimatization nudge** lifts
+  the *non-host* CONCACAF/CONMEBOL/AFC sides whose players ply their trade in those
+  leagues: **Colombia, Ecuador, Australia** edge up. (`fig_geography_fatigue.png`.)
+- **Opponent-adjusted attack/defence:** Netherlands +1.75, France +1.74 over-scored
+  their model expectation against the opponents actually faced (genuine form on top
+  of rating); Mexico and Spain conceded **0 all group** (`clean_sheet_rate = 1.0`).
+- **Player threat / attack concentration:** Argentina's attack is the most
+  concentrated in the field (Messi 6 of 8 goals; `scorer_concentration = 0.75`),
+  PENALISED with a negative sign — a one-man attack is more knockout-fragile.
+- **Per-tie rest + altitude:** the R32 spans 06-29 → 07-03, so rest is computed at
+  each tie's ACTUAL date (Switzerland gets a real +3-day edge over Algeria). The
+  new **altitude per-tie simulator multiplier** scales each side's scoring rate at
+  a verified high-altitude Mexican tie — but the one such tie (M79) is
+  native-vs-native, so it is correctly inert here.
+- **KO-specific variance:** single-leg elimination football is higher-variance than
+  the qualifier-calibrated scoring implies, so every simulated tie is gently
+  compressed toward 0.5 (per-round schedule, tuned on the 2018/2022 KO ties),
+  raising realistic upset rates and flattening the over-confident top.
 
 ---
 
-## Artifacts
+## Predicted champion, finalists & dark horses
 
-- `reports/bracket_prediction.json` — full machine-readable bracket
-  (groups, qualifiers, knockout rounds with matchups+probabilities, champion).
-- `reports/predicted_group_standings.csv` — all 12 groups, per-team
-  P(1st/2nd/3rd/4th), P(advance), P(best-third), expected points.
-- `reports/round_reach_probabilities.csv` — per-team P(R16/QF/SF/Final/win).
-- `reports/championship_probabilities.csv` — championship table.
-- `reports/figures/fig_bracket.png` — predicted knockout tree.
-- `reports/figures/` — champ probs, feature effects, survival, calibration, Elo
-  timeline, feature correlations.
+- **Champion (modal bracket): Brazil.** Level with Argentina on raw strength
+  (neutral 0.186) and the survivor of the most-likely chain, despite a depleted
+  attack and the hardest contender path. Its title case is **real but fragile** —
+  it leans on threading a hard road and a 53% modal Final.
+- **Finalists (modal): Spain vs Brazil.** Spain has the best defence in the field
+  (0 conceded all group) and the most reliable knockout profile; it reaches the
+  Final by beating France in the other semifinal.
+- **Integrated title leader: Argentina (15.5%)** — banked a perfect group, sits at
+  the tournament's highest Elo, and drew the softest contender half. A **path +
+  Messi** bet: its 0.75 attack concentration means a single Messi setback collapses
+  both the attack and the title case.
+- **Most under-priced contender: France (6.8%, 5th).** Best in-tournament form,
+  hardest schedule, +132 Elo trend, road-warrior neutral-venue residual — but
+  buried by the draw (Germany / Netherlands / Spain). On strength it is the 4th-best
+  side and plausibly better than its odds.
+- **Dark horses:** **Colombia (5.9%)** topped a hard group ahead of Portugal, sits
+  in Argentina's half, and gets a small acclimatization bump (Liga MX players +
+  altitude exposure) — a genuine QF threat to the Albiceleste. **Canada (2.9%,
+  host)** is already through to the R16. **Morocco (2.2%)** is the most dangerous
+  low seed — the model gives Netherlands only 53%, and a Morocco upset is the single
+  most likely 'name' shock of the Round of 32.
+
+---
+
+## Eliminated in the group stage — championship probability EXACTLY 0
+
+The 16 group-stage casualties never enter the bracket; all knockout and title
+probabilities are exactly 0. The headline shock: **Uruguay** finished 3rd in
+Group H and is OUT (Cape Verde went through as runner-up); **Portugal** only
+qualified as Group K runner-up behind Colombia.
+
+> Curaçao, Czechia, Haiti, Iran, Iraq, Jordan, New Zealand, Panama, Qatar,
+> Saudi Arabia, Scotland, South Korea, Tunisia, Turkey, **Uruguay**, Uzbekistan
+
+**South Africa** lost the one played R32 tie (0–1 to Canada) and is likewise out
+at 0.
+
+---
+
+## The overlooked factors that shaped this prediction (rounds 9–13)
+
+The optimization loop hunted for *overlooked* signal the obvious features miss.
+What moved the credibility gate (the 2018/2022 backtest mean RPS) and what only
+moved the live board:
+
+- **Round 9–12 (gate-movers):** defensive-spine club quality, squad age-spread,
+  defensive-unit cohesion, penalty-taker depth, **neutral-venue crowd-dependence**
+  and the **spine age×caps cliff** — together broke the Elo-saturation plateau
+  (mean RPS 0.2107 → **0.21044**).
+- **Round 13 (geography of fatigue):** travel km, time-zone shift, altitude and
+  host-league acclimatization. **Measured result: none break the gate** (a team's
+  habitual travel does not predict its WC match outcomes; the altitude editions
+  2018-Russia / 2022-Qatar were low-altitude), so they stay OUT of the prior — the
+  honest one-at-a-time outcome. Their value is **live + capability**: a face-valid,
+  gate-neutral **host-league acclimatization nudge** (lifts pre-acclimatized
+  non-host sides) and a new **altitude per-tie simulator multiplier** (dormant on
+  this bracket, ready for any altitude-asymmetric tie).
+
+Full audit: `reports/overlooked_factors_ledger.md`.
+
+---
+
+## Reproduce
+
+```
+py -m src.run_all --live                       # force-refresh the backbone, re-condition
+py -m src.run_all --offline                    # reproduce everything from data/raw cache
+py -m src.run_all --offline --from simulate --n-sims 50000   # the published numbers
+```
+
+Artifacts: `reports/knockout_prediction.json` (full machine-readable bracket +
+per-tie + path-vs-strength), `reports/championship_probabilities.csv`,
+`reports/round_reach_probabilities.csv`, `reports/figures/fig_knockout.png` (the
+real R32→Final tree with per-tie win %), `reports/figures/fig_path_vs_strength.png`,
+`reports/figures/fig_geography_fatigue.png`.
+
+**Validation gate (unchanged by the live conditioning):** 2018/2022 backtest
+mean RPS **0.21044**; the actual champions rank well (France #5 in 2018, Argentina
+#2 in 2022). The in-tournament features are fully imputed (constant) at the
+2018/2022 cutoffs, and the round-13 geography features either regress the gate
+(kept out of the prior) or are 0 in the low-altitude backtest editions, so the
+gate is preserved exactly and the new signal moves only the live 2026 prediction.

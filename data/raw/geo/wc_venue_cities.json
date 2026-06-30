@@ -1,0 +1,29 @@
+{
+  "_meta": {
+    "description": "Precise geography (lat, lon, elevation_m) of the WORLD CUP FINALS venue cities for the editions in the 1998+ window that we model live or backtest: 2018 Russia (11 cities), 2022 Qatar (5 cities), 2026 USA/Canada/Mexico (16 cities used in the group stage, the same stadiums host the knockout rounds). City strings are the exact martj42 `city` values. Static public geography (offline-reproducible, no live dependency). elevation_m drives the altitude feature/simulator multiplier; lat/lon drive the live in-tournament travel + circadian terms.",
+    "source": "Stadium/city coordinates and elevations from public stadium databases and Wikipedia tournament-venue tables (verified): Mexico City (Estadio Azteca) ~2240m, Guadalajara metro (Zapopan/Guadalupe, Estadio Akron) ~1566m, all US/Canada/Russia/Qatar venues <600m."
+  },
+  "2018": {
+    "Ekaterinburg": [56.84, 60.61, 255], "Kaliningrad": [54.71, 20.51, 5],
+    "Kazan": [55.79, 49.12, 60], "Moscow": [55.76, 37.62, 156],
+    "Nizhny Novgorod": [56.33, 44.0, 78], "Rostov-on-Don": [47.24, 39.71, 50],
+    "Saint Petersburg": [59.97, 30.22, 7], "Samara": [53.2, 50.15, 90],
+    "Saransk": [54.18, 45.18, 150], "Sochi": [43.4, 39.97, 15],
+    "Volgograd": [48.71, 44.52, 45]
+  },
+  "2022": {
+    "Al Khor": [25.68, 51.5, 12], "Al Rayyan": [25.33, 51.42, 25],
+    "Al Wakrah": [25.17, 51.6, 5], "Doha": [25.29, 51.53, 10],
+    "Lusail": [25.42, 51.49, 8]
+  },
+  "2026": {
+    "Arlington": [32.75, -97.09, 184], "Atlanta": [33.76, -84.4, 320],
+    "East Rutherford": [40.81, -74.07, 3], "Foxborough": [42.09, -71.26, 70],
+    "Guadalupe": [20.68, -103.46, 1566], "Houston": [29.68, -95.41, 15],
+    "Inglewood": [33.95, -118.34, 38], "Kansas City": [39.05, -94.48, 230],
+    "Mexico City": [19.3, -99.15, 2240], "Miami Gardens": [25.96, -80.24, 3],
+    "Philadelphia": [39.9, -75.17, 12], "Santa Clara": [37.4, -121.97, 9],
+    "Seattle": [47.59, -122.33, 56], "Toronto": [43.63, -79.42, 76],
+    "Vancouver": [49.28, -123.11, 0], "Zapopan": [20.71, -103.46, 1566]
+  }
+}

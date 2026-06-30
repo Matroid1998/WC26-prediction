@@ -1,0 +1,159 @@
+{
+  "round": 5,
+  "agent": "data-engineer",
+  "phase": "LIVE update — condition the prediction on played WC2026 matches",
+  "timestamp": "2026-06-24T00:00:00+00:00",
+  "summary": "WC2026 has kicked off; matchdays 1-2 of all 12 groups are complete (48 played, 24 group fixtures + all knockouts remaining). Built the live-update capability: force-refreshed the martj42 backbone so the played matches are ingested, introduced a DATA-DRIVEN live as_of (day after the most recent played match), made every feature (Elo/form/squad/pedigree) condition on the played matches via that cutoff, and conditioned the Monte-Carlo simulator on the actual group results (locked played scorelines, simulate only the remaining group fixtures + knockouts, recompute standings from real+simulated). The 2018/2022 backtest gate is unchanged (mean_rps 0.21063 vs locked 0.21055; within N=50k Monte-Carlo noise) — leakage insurance intact. The headline flipped: Argentina is now the title-probability leader (0.146, won both incl. 3-0 Algeria & 2-0 Austria) and Brazil dropped to #2 (0.135, held 1-1 by Morocco). 25/25 tests green; --offline reproduces the live run exactly.",
+  "changes": [
+    {
+      "type": "crawler",
+      "name": "fetch_results --force (LIVE refresh): _read_csv/fetch gained a force flag threaded to http.fetch so the cached results.csv is re-pulled from network and the 48 freshly-played WC2026 matches are ingested. offline wins over force (cache-only stays authoritative for reproducibility). Verified: forced fetch pulled 48 PLAYED WC2026 matches (was 0 played / 72 null-score in the stale cache); prints 'WC2026 PLAYED matches ingested=48'. run_crawl.run gained force_results= (forces ONLY the backbone, not the fragile best-effort sources). Manifest confirms results.csv status=200 from_cache=false.",
+      "files": ["src/crawl/fetch_results.py", "src/crawl/run_crawl.py"]
+    },
+    {
+      "type": "feature",
+      "name": "DATA-DRIVEN live as_of: config.live_as_of() = day AFTER the most recent PLAYED match in results_raw (2026-06-24 today; advances automatically as matchdays are played — NOT hardcoded). Replaces the static WC_ASOF[2026]=2026-06-06 across the live stages (features/train/simulate/report). The leakage guard max(source_date) < as_of still holds (last played 2026-06-23 < 2026-06-24); the 48 WC matches are now strictly < as_of so they flow into Elo (USA +96, Norway +49, Brazil only +10, Tunisia -71), form, and all snapshots.",
+      "files": ["src/common/config.py", "src/run_all.py"]
+    },
+    {
+      "type": "fix",
+      "name": "_wc_year_for_asof robustness (REGRESSION GUARD): the era-correct builders (market_value, squad_caps_top11, squad_club_coef, pct_peak_age, n_players_ucl_qf) keyed off WC_ASOF[year]==as_of exactly, so the advanced live cutoff (2026-06-24) would have resolved to None and silently zeroed/NaN'd the entire 2026 feature prior. Fixed to snap any in-window cutoff of the LIVE edition to its year. Verified all 7 prior features remain populated (48/48 non-null) at the live as_of; the engineered parameters still move the prediction.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "model",
+      "name": "NEW src/model/live_state.py: parses the played WC2026 group matches into per-group locked results {(i,j)->(score_i,score_j)} keyed by drawn-order position, the set of remaining (unplayed) pairings, and already-earned points/GF/GA/GD per team. Isolates played matches (tournament=='FIFA World Cup', date>=opener, both scores present), ignores cross-group/knockout rows. Verified: 48 played, 24 remaining; every group 4 played + 2 remaining (matchday 3).",
+      "files": ["src/model/live_state.py"]
+    },
+    {
+      "type": "model",
+      "name": "CONDITIONING (core deliverable): _Sim/play_groups/simulate_wc48/simulate_wc32/simulate_tournament gained live=. When a LiveState is passed, play_groups LOCKS each played pairing to its actual scoreline across every sim (constant broadcast, contributing the real points/GF/GA) and samples ONLY the remaining fixtures, then recomputes standings from real+simulated. Mathematically-qualified teams emerge with p_advance=1.0 and p_r32=1.0; mathematically-eliminated teams (Tunisia, -8) with p_advance=0.0001. Conditioning impact vs same-ratings-unconditioned: Argentina +0.025, USA +0.008, Germany +0.007 (banked points); Ecuador -0.011, Uruguay -0.010, Belgium -0.008, Brazil -0.007 (stumbles). diag now carries the LiveState for conditioned reporting.",
+      "files": ["src/model/simulate.py", "src/run_all.py"]
+    },
+    {
+      "type": "model",
+      "name": "bracket.predict conditioned-aware: emits points_so_far/played_so_far/gd_so_far/live_status (qualified|eliminated|in_contention) per team in predicted_group_standings.csv, a top-level live block (played/remaining/last_played_date/qualified[18]/eliminated[1]) and the dynamic live as_of in bracket_prediction.json. bracket.run() now conditions via live_as_of()+build_live_state. Modal group winners flipped on live results: G Belgium->Egypt, K Portugal->Colombia.",
+      "files": ["src/model/bracket.py"]
+    },
+    {
+      "type": "test",
+      "name": "3 live tests (25 total, all green): test_live_state_reflects_played_results (played result -> earned points/GF/GA in conditioned standings); test_live_conditioning_locks_games_not_simulated (a fully-locked group gives IDENTICAL deterministic outcomes under two seeds — winner p_1st=1.0, loser p_4th=1.0, exact exp_points — proving locked games are FIXED not sampled, while an un-locked group is still genuinely simulated); test_live_conditioning_changes_prediction_vs_unconditioned (banked blowout wins strictly raise title odds vs re-simulating the same ratings).",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "live_state": {
+    "as_of": "2026-06-24",
+    "computed_from": "day after most recent played match (2026-06-23); dynamic, not hardcoded",
+    "played_matches_ingested": 48,
+    "remaining_group_matches": 24,
+    "knockouts": "all unplayed (simulated)",
+    "qualified_mathematically": ["Argentina", "Brazil", "Canada", "Colombia", "Egypt", "England", "France", "Germany", "Ghana", "Japan", "Mexico", "Morocco", "Netherlands", "Norway", "Portugal", "Spain", "Switzerland", "United States"],
+    "eliminated_mathematically": ["Tunisia"],
+    "notable_results_ingested": ["Germany 7-1 Curacao", "USA 4-1 Paraguay & 2-0 Australia", "Spain 4-0 Saudi Arabia (0-0 Cape Verde)", "Argentina 3-0 Algeria & 2-0 Austria", "France 3-1 Senegal & 3-0 Iraq", "England 4-2 Croatia (0-0 Ghana)", "Brazil 1-1 Morocco (then 3-0 Haiti)", "Norway won both incl. 4-1 Iraq"]
+  },
+  "feature_table": {
+    "n_teams": 48,
+    "n_features": 21,
+    "new_columns": [],
+    "notes": "No new feature COLUMNS this round (a live-conditioning round). The same 21-feature snapshot is rebuilt at the live as_of=2026-06-24 so Elo/form/pedigree now include the 48 played WC matches; all 7 PRIOR_FEATURES remain 48/48 non-null after the _wc_year_for_asof fix. Live Elo top: Argentina 2186, Spain 2153, France 2114, Colombia 2064 (jumped from #~8), England 2055, Brazil 2038 (fell after the Morocco draw)."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage, conditioned on played group results",
+    "params": {
+      "xi_per_year": 0.10,
+      "shrink_n0": 32.0,
+      "ridge_alpha": 2.0,
+      "gbm_enabled": true,
+      "gbm_blend_w": 0.45,
+      "host_gamma_frac": 0.65,
+      "favorite_shrink_alpha": 1.0,
+      "use_shootout_skill": true,
+      "n_sims_final": 50000,
+      "live_as_of": "2026-06-24",
+      "live_conditioned": true
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "log_loss": 0.87235,
+      "brier": 0.51187,
+      "accuracy": 0.59332,
+      "rps": 0.17034,
+      "n_holdout": 2036,
+      "blend_holdout": {"rps": 0.16737, "log_loss": 0.86317, "brier": 0.50634, "accuracy": 0.60413},
+      "note": "Holdout for the live as_of=2026-06-24 snapshot (most recent 2y window before the cutoff, which now extends 2 days into the WC). DC-only rps 0.17034; DC+GBM blend rps 0.16737. Slightly higher than the 2026-06-06 snapshot (0.16540) because the holdout window now ends mid-tournament and includes a couple of high-variance WC matches — expected, not a regression (the backtest gate, the true credibility metric, is unchanged)."
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20656, "log_loss": 0.97335, "brier": 0.57693, "accuracy": 0.60938,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.060,
+                 "champ_log_loss": 2.80842,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21470, "log_loss": 1.02650, "brier": 0.60688, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.126,
+                 "champ_log_loss": 2.07195,
+                 "top5": ["Brazil", "Argentina", "Spain", "Portugal", "France"]},
+      "mean_rps": 0.21063,
+      "mean_champ_log_loss": 2.44019,
+      "note": "UNCHANGED vs the round-4 locked baseline (0.21055) within N=50k Monte-Carlo noise; France rank 5 (2018) and Argentina rank 2 (2022) both held. The live-update code path does NOT touch the backtest (it threads live=None for the 2018/2022 wc32 sims and uses the static backtest cutoffs), so leakage insurance is intact: the same builders produce the conditioned 2026-live snapshot and the clean 2018/2022 backtest snapshots by only changing as_of + the live flag."
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-24",
+    "live_conditioned": true,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "top10": [
+      {"team": "Argentina", "p_win": 0.1461},
+      {"team": "Brazil", "p_win": 0.1347},
+      {"team": "Spain", "p_win": 0.1169},
+      {"team": "France", "p_win": 0.0672},
+      {"team": "Portugal", "p_win": 0.0579},
+      {"team": "England", "p_win": 0.0559},
+      {"team": "Germany", "p_win": 0.0539},
+      {"team": "Colombia", "p_win": 0.0447},
+      {"team": "Mexico", "p_win": 0.0446},
+      {"team": "Netherlands", "p_win": 0.0344}
+    ],
+    "delta_vs_round4": "Argentina #2->#1 (0.124->0.146, won both convincingly); Brazil #1->#2 (0.145->0.135, Morocco draw); Spain steady #3 (0.109->0.117); Colombia #9->#8 (Elo +32, won both, modal winner of group K over Portugal). The conditioning rewards banked points (Argentina, USA, Germany) and penalizes early stumbles (Brazil, Spain, Belgium, Ecuador).",
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.529},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "modal_group_winners": {"A": "Mexico", "B": "Canada", "C": "Brazil", "D": "United States",
+                            "E": "Germany", "F": "Netherlands", "G": "Egypt", "H": "Spain",
+                            "I": "France", "J": "Argentina", "K": "Colombia", "L": "England"},
+    "note": "Modal bracket champion (Brazil) differs from the win-probability leader (Argentina): the modal bracket is the single most-likely path (Brazil is modal group-C winner with a favorable draw and edges the Brazil-Argentina SF coin-flip 50.4%), while p_win integrates over all paths and favors Argentina. Same integrated-vs-modal distinction as round 4."
+  },
+  "figures": [
+    "reports/figures/fig_bracket.png",
+    "reports/figures/fig_group_stage.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "artifacts": [
+    "reports/championship_probabilities.csv",
+    "reports/bracket_prediction.json",
+    "reports/predicted_group_standings.csv",
+    "reports/round_reach_probabilities.csv",
+    "data/processed/backtest_summary.json",
+    "data/processed/sim_2026.parquet"
+  ],
+  "implemented_proposal_ids": [],
+  "gates": {
+    "pytest": "25 passed",
+    "offline_reproduces": true,
+    "live_crawl_pulled_played_matches": 48,
+    "backtest_mean_rps": 0.21063,
+    "backtest_mean_rps_locked_baseline": 0.21055,
+    "leakage_guard": "max(source_date)=2026-06-23 < live as_of=2026-06-24"
+  },
+  "open_questions": [
+    "Knockouts are not yet played, so only group conditioning is exercised. When KO results appear, live_state would need a bracket-conditioning pass (lock realized KO winners, simulate only the remaining tree). The group conditioner already ignores KO rows so adding this is additive and non-breaking; deferred until KO matches exist.",
+    "The played matchdays feed BOTH the rating prior (via Elo/form/pedigree at the live as_of) AND the locked group standings — a mild, intended double-use: a team that started hot is genuinely both stronger-looking now (form) and further along (points). It is small and consistent with the task's 'all features include played matches'; not corrected. If Agent 2 prefers a pure separation, the strength prior could be frozen at the pre-tournament 2026-06-06 cutoff while only the conditioner consumes in-tournament results — a one-line as_of split, fully revertible.",
+    "wc_pedigree_decayed now includes the 2 in-progress 2026 matchdays at full recency weight (n0=8 shrinkage keeps the effect tiny). Defensible and consistent with the instruction; flagged for transparency.",
+    "Title leader (Argentina) vs modal-bracket champion (Brazil) divergence is expected (integrated vs single-path) but worth a headline caveat: the Brazil-Argentina SF is a 50.4% coin-flip, so the modal champion is fragile."
+  ]
+}

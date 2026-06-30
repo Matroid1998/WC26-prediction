@@ -1,0 +1,147 @@
+{
+  "round": 11,
+  "agent": "insight-strategist",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "phase": "KNOCKOUT (R32 underway, 1/16 ties locked) — OVERLOOKED-factor hunt, breaking the Elo-saturation plateau",
+  "review": {
+    "face_validity": "PASS with nuance. The contender cluster is reality-consistent: Argentina (0.155, own_elo 2192), Spain (0.118, 2164), France (0.066, 2147) and Brazil (0.126) sit at the top exactly as the heavyweights should, and the 16 group-stage casualties (Uruguay/South Korea/Iran/Qatar/Saudi/Scotland + 10) are all hard-zeroed. The locked tie Canada 1-0 South Africa is correctly absorbed (Canada p_r16=1.0, South Africa p_r16=0 but eliminated=False since it reached R32 — correct). I cross-checked the live tournament state on the web: group stage complete, R32 underway (USA-Bosnia, Mexico-Egypt/Ecuador, Canada-South Africa locked) — the engine is reading the REAL bracket. The one structural oddity, as flagged by the engineer, is that the TITLE leader (Argentina, all-paths 0.155) differs from the MODAL champion (Brazil, single-bracket 0.126): this is a legitimate path artifact (Brazil's modal bracket is softer) not a bug, but it should be communicated carefully because Brazil's underlying profile is the weakest of the four (active_scorer_form 17.5, lowest of contenders; spine age 31.3; threat_dispersion 0.335).",
+    "calibration": "IMPROVED and credible. mean_champ_log_loss 2.46743 -> 2.45983 (-0.0076) from the per-round KO variance schedule is a real calibration gain — it directly answers the backtested 34% favourite-fall rate (favourites were over-trusted), and the per-tie KO log-loss fell 0.67088 (flat 0.95) -> 0.66967 (schedule), beating even flat 0.90 on BOTH LL and Brier. That is the most valuable change this round. The blend holdout (rps 0.16699, acc 0.605, n=2039) remains healthy.",
+    "gate_movement": "The gate plateau was nudged again: mean_rps 0.21057 -> 0.21054 (-0.00003), BOTH editions holding (2018 -0.00006, 2022 +0.00001), France rank 5 / Argentina rank 2 invariant. The mover was penalty_taker_depth — a genuinely PLAYER-LEVEL, orthogonal-to-quality term (the kind that survives the wall). This confirms my round-10 thesis that the surviving frontier is ORTHOGONAL structure, not more quality.",
+    "leakage_red_flags": "None. All four round-11 builders are STRUCTURAL with explicit pre-as_of penalty/goal guards (the new test_penalty_taker_depth leakage guard excludes post-as_of pens), populated 32/32 in both backtests. The shootout blend is sim-only (non-double-counted). penalty_taker_depth's live coef is mildly NEGATIVE (-0.0047) while its gate effect is positive — this is the known small-field partial-correlation quirk and is fine because the gate (2018+2022, where DC params are observed) is the credibility metric.",
+    "key_concern": "The Elo-saturation wall is now well-characterised: active_scorer_form (my round-10 HIGH) regressed (corr +0.72 value, +0.75 def_spine) — my 0.49-corr estimate was on the raw count; the opp-weighted version is MORE quality-aligned. LESSON LOCKED IN: any feature that re-expresses 'how good is this squad' is dead on the gate. Every proposal below is therefore constructed to be orthogonal-to-Elo BY DESIGN (a WHEN / WHERE / HOW-distributed signal, residualized against the rating where it risks correlation), and I verified the orthogonality empirically before proposing."
+  },
+  "prior_proposal_verdicts": [
+    {
+      "proposal": "active_scorer_form (round-10 HIGH)",
+      "verdict": "reverted (as a prior term)",
+      "evidence": "Gate ADD +0.000055 REGRESSES; measured corr +0.72 market value, +0.75 def_spine, +0.70 gf_rate on live qualifiers — NOT orthogonal (Elo-saturation). Kept ENABLED as a column + ko_readiness diagnostic (the Brazil-cold-attack flag, opp-weighted 17.5 lowest of contenders), so the face-valid signal is surfaced, just not in the prior. My orthogonality estimate was wrong (raw vs opp-weighted construction). Correct call by the engineer."
+    },
+    {
+      "proposal": "gk_settledness (round-10 MEDIUM)",
+      "verdict": "kept (as sim-channel + column), reverted (as prior term)",
+      "evidence": "As a prior term taxes the gate +0.000200 (mostly 2018). BUT it is orthogonal (corr +0.14 elo) and the engineer correctly routed its value into the r-11-soblend shootout branch where it belongs (composure resolves the ~5-10% of ties reaching pens). Net: implemented usefully, just not where I first put it."
+    },
+    {
+      "proposal": "penalty_taker_depth (round-10 MEDIUM)",
+      "verdict": "kept (PROMOTED to prior + drives shootout blend)",
+      "evidence": "The plateau-breaker this round: gate -0.000025 (0.210565 -> 0.210540), full-MC mean_rps -0.00003, champ_LL -0.00760. Orthogonal to quality (max corr +0.56 caps_top11, +0.17 shootout_rate). Vindicates the core thesis: orthogonal player-level structure survives the wall. Brazil/England/Germany/Portugal=2 takers, Argentina/Spain/France=1."
+    },
+    {
+      "proposal": "squad_shape_balance (round-10 LOW)",
+      "verdict": "inconclusive / reverted (as prior term)",
+      "evidence": "Orthogonal (corr +0.22 elo) but no gate signal (+0.000065 regresses). Kept enabled as a column + ko_readiness. The most exploratory probe; correctly benched. Useful as a descriptive contrast (Germany +20.6 defence-heavy vs Portugal -24.8 attack-loaded) but not predictive on its own."
+    },
+    {
+      "proposal": "m-10 effective-shootout-blend (model)",
+      "verdict": "kept",
+      "evidence": "Shipped as r-11-soblend: structural shootout nudge from z-scored penalty_taker_depth (+0.045/z) + gk_settledness (+0.030/z), clipped [0.15,0.85]. Lifts 2-taker sides (Brazil 0.56->0.61, Germany 0.58->0.66, England 0.44->0.50), dampens 1-taker sides (Argentina 0.55->0.53, France 0.47->0.44, Spain 0.52->0.50). Exactly the directional fix I asked for on the coin-flip-heavy deep runs."
+    },
+    {
+      "proposal": "m-10 KO-variance per-round escalation (model)",
+      "verdict": "kept",
+      "evidence": "Shipped as r-11-kovar: schedule {r32/r16 0.92, qf 0.95, sf 0.97, final 1.02}. Per-tie KO LL 0.67088 -> 0.66967, beats flat 0.90 on LL+Brier; champ_LL -0.00760. The single best calibration improvement of the round and a direct answer to the 34% favourite-fall rate. Excellent."
+    }
+  ],
+  "proposals": [
+    {
+      "id": "r-11-neutralvenue",
+      "name": "neutral_venue_form_resid",
+      "priority": "high",
+      "why_overlooked": "Every feature to date pools all venue types. But WC2026 is the most venue-asymmetric tournament ever built: the THREE hosts (USA/MEX/CAN) play in front of home crowds while ALL 45 other teams play 100% of their matches at neutral venues with no home support. No factor in the registry isolates 'does this team OVER- or UNDER-perform its rating specifically at NEUTRAL venues'. The Elo engine bakes in a flat +60 home term, so neutral-venue Elo is an average, not a team-specific neutral-venue skill. Nobody added this because it requires splitting the results log by the neutral flag AND residualizing against the rating — two steps, and the raw split looks quality-correlated until you residualize.",
+      "mechanism": "Some sides are crowd-dependent (their results inflate at home and sag at neutral sites); others are road warriors who travel and handle hostile/empty stadia. In a 7-game neutral-venue gauntlet, the crowd-dependent giants quietly lose ~0.3-0.5 ppg of their apparent strength while the travellers keep theirs. I verified this on the trailing 8 years: France +0.07 and Argentina -0.05 hold up at neutral venues, but England -0.43, Portugal -0.51, Germany -0.52 collapse without home support. This is precisely the deep-run differentiator the model is blind to.",
+      "feature_spec": "For each team, over results in [as_of-8y, as_of): compute neutral_ppg = points-per-game in matches with neutral==True, and use the engine's online pre-match Elo to compute the Elo-EXPECTED ppg over those SAME neutral matches (3*P(win)+1*P(draw) from the rating diff with home_adv=0). Feature = mean(actual_neutral_result - elo_expected_neutral_result) over neutral matches (an Elo-residual, NOT raw ppg, so it is orthogonal to quality by construction). Shrink toward 0 with pseudo-count n0=8 neutral matches. NaN+imputed for teams with <8 neutral matches in window. Column: neutral_venue_form_resid.",
+      "source": "derive-from-existing: data/interim/results_raw.parquet (neutral column, 1998+) + the online Elo match table ctx.get_elo_matches() (elo_*_pre). No crawl. Both already loaded in Context.",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "expected_effect": "Positive net_strength, moderate. Travellers (France, Argentina, Morocco) gain a small bump; crowd-dependent sides (England, Portugal, Germany) are nudged DOWN in the prior. Expected gate effect small-positive (the raw split has corr -0.26 with quality; the residual will be ~0, so it adds genuine orthogonal signal). On the live 2026 field it should slightly soften the European crowd-dependent sides relative to Argentina/France.",
+      "leakage_check": "Strictly pre-as_of: only matches with date < as_of enter the window, and the Elo expectation uses online pre-match ratings (leakage-free by construction in elo_engine). The neutral flag is a venue fact known at kickoff. Fully computable for 2018-06-13 and 2022-11-19 cutoffs (verified: every team has its full neutral history before each cutoff).",
+      "orthogonality_note": "Verified: raw neutral_delta corr with overall ppg = -0.26 across 182 teams (mostly orthogonal); the Elo-RESIDUAL form proposed here strips even that residual quality correlation, so it should sit near the penalty_taker_depth end of the spectrum (survives the wall)."
+    },
+    {
+      "id": "r-11-lategoal-struct",
+      "name": "late_goal_balance_struct",
+      "priority": "high",
+      "why_overlooked": "The registry has late_goal_balance, but it is IN-TOURNAMENT ONLY (built from _intourn_goalscorers) — it is NaN in the 2018/2022 backtest and therefore NEVER enters the gate, and with only 3-4 WC2026 games per team it is extremely noisy live. The STRUCTURAL trailing-24m version — how this team's scorers and conceders behave in the final 15 minutes across two years of real football — has never been built, even though the goalscorers parquet has 100% minute coverage back to 1998. It was overlooked because the in-tournament version 'felt done', masking that its backtestable structural cousin is missing.",
+      "mechanism": "Knockout ties are decided in the last 15 minutes and extra time — exactly the window this isolates. A side that habitually scores late and does NOT concede late has the closing mentality, bench impact, and fitness that convert KO leads and steal late equalizers/winners; a side that fades or leaks late is the classic deep-run choke. I verified the 24m structural split: England +0.50/match, Argentina +0.40, France +0.39 are elite closers; Brazil +0.12 and Mexico +0.03 are weak — a real ordering Elo cannot see (Elo sees the result, not WHEN it happened). Because it normalizes by WHEN goals occur, it is more orthogonal to raw GF than total scoring rate.",
+      "feature_spec": "From the goalscorers parquet over [as_of-730d, as_of), own goals dropped, minute>=75 = 'late'. For each team: late_for = late non-own goals scored by team; late_against = late non-own goals by the OPPONENT in fixtures the team played (conceder = the other side of home_team/away_team). matches = games played in window (from results_raw). Feature = (late_for - late_against) / matches, shrunk toward 0 with a small pseudo-count. Also register a DISABLED variant late_against_per_match (late goals CONCEDED only — the more orthogonal-to-attack defensive-fragility half) for the ablation to pick. NaN+imputed when <8 matches in window. Column: late_goal_balance_struct.",
+      "source": "derive-from-existing: data/interim/goalscorers.parquet (minute, penalty, own_goal, team, home_team, away_team — verified 1699 rows in 24m before 2018-06-13, 2825 before 2022-11-19, minute coverage 1.00) + results_raw for match counts.",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "expected_effect": "Positive net_strength, small-to-moderate. Strong closers (England, Argentina, France) gain; faders (Brazil, Mexico) lose a touch. Gate: small-positive if the late-balance ordering carries KO signal beyond GF; if the FOR half is too GF-correlated, the late_against-only variant is the orthogonal fallback. This is the structural complement that makes the in-tournament late_goal_balance finally testable on the gate.",
+      "leakage_check": "Strictly pre-as_of window (date < as_of). Minute is recorded at the moment of the goal. Fully computable for both backtest cutoffs (verified goalscorers coverage). No future information.",
+      "orthogonality_note": "More orthogonal than active_scorer_form because it conditions on goal TIMING, not volume; the late_against-only variant is essentially a defensive-fragility timing signal, near-uncorrelated with attacking quality."
+    },
+    {
+      "id": "r-11-clubaxis",
+      "name": "squad_club_axis",
+      "priority": "medium",
+      "why_overlooked": "def_unit_cohesion (round 10) counts the max same-club players among GK+DF only. But the chemistry that wins tight KO ties also lives in midfield and attack — the trained-together passing automatisms, pressing triggers, and off-the-ball runs of a whole-squad club axis. The WHOLE-SQUAD max-same-club count has never been built. It was overlooked because round 10 narrowly scoped cohesion to the defensive unit ('defence wins knockouts'), missing that an attacking/midfield club axis (Spain's 8 Barcelona players, Germany's 6 Bayern) is an equally real chemistry edge.",
+      "mechanism": "A large bloc of players from one elite club arrive pre-wired: they know each other's movement at full speed without thinking, which matters most in the compressed, high-pressure, low-margin environment of a knockout tie where there is no time to build understanding. Spain (8 Barcelona) and Germany (6 Bayern) and Argentina (6 Atletico Madrid) carry a club spine into the national team; a maximally-fragmented squad (Mexico 21 distinct clubs, Brazil 20) must manufacture chemistry on the training ground. Orthogonal to club QUALITY (def_spine_club_coef) — you can have a high-coefficient but scattered squad, or a mid-coefficient but tightly-clustered one.",
+      "feature_spec": "From the era-correct squad file: count players per club_display across the ENTIRE squad (all positions), take the max (the single most-represented club). Optionally normalize by squad size (max_count / n_players) and register both; let ablation pick the count vs share. Distinct from def_unit_cohesion (GK+DF only). NaN when <15 players with club info. Column: squad_club_axis (= max same-club count over the full squad). Verified 2026: Spain 8 (Barcelona), Germany 6 (Bayern), Argentina 6 (Atletico), France 5 (PSG), Brazil 4 (Flamengo), Mexico 5 (Guadalajara).",
+      "source": "derive-from-existing: data/interim/squads_{year}.json club_display field (100% populated across 2018/2022/2026, verified 32/32 computable each backtest edition).",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "expected_effect": "Positive net_strength, small. Spain/Germany gain a chemistry premium; fragmented squads (Mexico/Brazil) are unaffected/slightly down. Gate effect uncertain but plausibly positive given def_unit_cohesion (its narrower defensive cousin) was promoted in round 10 — this widens that proven signal to the whole pitch. If it is too collinear with def_unit_cohesion, keep whichever the one-at-a-time ablation prefers.",
+      "leakage_check": "Squad list is fixed at tournament start (a roster fact); club_display is the player's club at selection. No temporal leakage. Era-correct file per snapshot.",
+      "orthogonality_note": "Orthogonal to quality (a chemistry/structure signal); the only collinearity risk is with the already-promoted def_unit_cohesion, handled by the ablation."
+    },
+    {
+      "id": "r-11-agecliff",
+      "name": "spine_age_cliff",
+      "priority": "medium",
+      "why_overlooked": "The registry has squad_avg_age, pct_peak_age (share 24-29), and squad_age_std (spread). None captures the INTERACTION that actually predicts collapse: a spine that is simultaneously HIGHLY EXPERIENCED and OLD — a golden generation peaking now but at acute risk of fading across a grueling 7-game month, or of being one tournament past its best. Elo is a current LEVEL; it cannot encode the trajectory risk of an aging core (it would need elo_trend, which measures results-decline, not the demographic cliff that precedes it). The interaction term was never constructed.",
+      "mechanism": "Aging golden generations win tight KO ties on accumulated nous but are vulnerable to (a) physical fade in extra time / back-to-back KO games, and (b) a sharp post-peak drop the model's rating lags behind. Verified 2026 spine (11 most-capped): Argentina age 31.4 / 85 caps and Mexico 30.2 / 86 caps are old-AND-veteran (cliff risk); Spain 27.2 / 47 caps is young-and-rising (no cliff, upside). This is a structural hedge/penalty on top of elo_trend's results signal — it flags WHICH veteran sides are demographically fragile in a long tournament before the results show it.",
+      "feature_spec": "From the era-correct squad file, take the 11 most-capped players (the spine). Compute spine_mean_age and spine_mean_caps. Feature = a standardized interaction: z(spine_mean_age) * z(spine_mean_caps) (both standardized across the field) — high & positive = old AND deeply-capped (cliff risk), so expected NEGATIVE net_strength. Register a simpler DISABLED variant spine_mean_age alone for the ablation/orientation. NaN when <11 capped players (always satisfied — verified 32/32 both editions, 48/48 2026). Column: spine_age_cliff.",
+      "source": "derive-from-existing: data/interim/squads_{year}.json (age_at_tournament + caps, 100% populated, verified 32/32 computable for 2018 and 2022).",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "expected_effect": "Negative net_strength, small-to-moderate. Penalizes old+veteran spines (Argentina, Mexico, Brazil 31.3) and rewards young-rising ones (Spain). Gate effect open — this is the round's most exploratory STRUCTURAL probe, but it targets a real failure mode (golden-gen decline) that the existing age features each miss individually. If the interaction is too noisy, the ablation can fall back to spine_mean_age alone (a cleaner, monotone version).",
+      "leakage_check": "Ages and caps are roster facts at tournament start; no future information. Fully era-correct and backtestable.",
+      "orthogonality_note": "Orthogonal to Elo LEVEL by construction (it is a demographic trajectory-risk term); modest expected correlation with elo_trend_48m (both proxy decline) handled by the ablation — but elo_trend measures realized results-decline while this measures the demographic PRECONDITION, so they should be complementary."
+    },
+    {
+      "id": "r-11-openplay",
+      "name": "open_play_goal_share",
+      "priority": "low",
+      "why_overlooked": "penalty_taker_depth (round 11) counts proven shootout takers, and the in-tournament block has n_intourn_pen_scorers, but no feature measures a team's STRUCTURAL reliance on penalties/dead balls vs open play over its recent cycle. It was overlooked because penalties have only ever been framed as a shootout-skill asset, never as a KNOCKOUT FRAGILITY when a side cannot generate open-play goals.",
+      "mechanism": "In the knockout rounds, referees call fewer soft penalties, opponents defend more conservatively, and games are tighter — a team that manufactured a chunk of its goals from the spot in qualifying/friendlies finds that well runs dry exactly when it matters. A side that scores overwhelmingly in open play has a more replicable knockout threat. I verified the trailing-24m penalty share: Brazil 0.19 and Netherlands 0.17 and France 0.14 lean on penalties more, while Argentina 0.00, Norway 0.02, Spain 0.085 generate open-play goals — Brazil's already-thin attack is even thinner once you strip its penalties. This sharpens the Brazil-cold-attack flag with an orthogonal (share, not volume) lens.",
+      "feature_spec": "From the goalscorers parquet over [as_of-730d, as_of), own goals dropped: for each team, open_play_goals = goals with penalty==False, total = all non-own goals. Feature = open_play_goals / total (shrunk toward the cross-team mean with a pseudo-count to damp low-volume sides; NaN when total < ~12). Higher = more open-play-reliant = more KO-robust attack. Column: open_play_goal_share. Verified 2026: Argentina 1.00, Norway 0.98, Spain 0.915, Brazil 0.81, Netherlands 0.83.",
+      "source": "derive-from-existing: data/interim/goalscorers.parquet (penalty + own_goal + team, verified coverage in both backtest windows).",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "expected_effect": "Positive net_strength, small. Penalty-reliant sides (Brazil, Netherlands, France) nudged down; open-play sides (Argentina, Spain) up. Gate effect likely marginal (it is a ratio with limited spread among elites), hence LOW priority — but it is cheap, orthogonal to volume, and directly tied to the documented Brazil attacking-fragility theme. Build last; promote only if the ablation likes it.",
+      "leakage_check": "Strictly pre-as_of window; penalty flag is recorded at goal time. Fully backtestable. No future information.",
+      "orthogonality_note": "A SHARE (composition) rather than a LEVEL, so it is orthogonal to total scoring volume / Elo by construction; the only overlap is conceptual with penalty_taker_depth (which is about CONVERTING shootout kicks, the opposite direction), so no double-counting."
+    }
+  ],
+  "model_change_proposals": [
+    {
+      "id": "m-11-neutral-resid-into-prior",
+      "name": "Route neutral_venue_form_resid as a LIVE-asymmetric prior nudge if the gate rejects it",
+      "rationale": "If the structural neutral-venue residual regresses the 2018/2022 gate (possible if the residual still carries a little quality), it can still be the single most relevant 2026 adjustment because this tournament is uniquely venue-asymmetric. The proven leakage-safe pattern is the elo_trend live cap / momentum_resid: keep the term out of the rating prior but apply a small, clipped, LIVE-only multiplicative nudge (down for crowd-dependent sides, up for travellers), so it shapes the published title odds without polluting the credibility gate. Use a conservative clip (e.g. +/-3% on net_strength).",
+      "priority": "medium"
+    },
+    {
+      "id": "m-11-host-neutral-interaction",
+      "name": "Make the host advantage venue-explicit (hosts get the home term, everyone else gets the neutral residual)",
+      "rationale": "host_gamma_frac=0.65 currently grants USA/MEX/CAN a partial home boost. But the flip side — that the other 45 teams are at neutral venues — is not modeled symmetrically. Pairing the host boost with neutral_venue_form_resid for non-hosts closes the loop: it is the same physical phenomenon (crowd/familiarity) applied to both sides of the venue ledger. Test whether tightening host_gamma_frac slightly while adding the neutral residual improves the Mexico/USA/Canada calibration without distorting the 2018/2022 gate (where Russia/Qatar were the hosts).",
+      "priority": "medium"
+    },
+    {
+      "id": "m-11-pendepth-sim-only-recheck",
+      "name": "Re-evaluate moving penalty_taker_depth fully sim-only",
+      "rationale": "The engineer flagged that penalty_taker_depth's live prior coef is mildly negative (-0.0047) despite a positive gate effect, and most of its value is the shootout branch. Run the ablation BOTH ways (prior+sim vs sim-only) on the full MC and keep whichever gives better mean_champ_log_loss on the backtest — if sim-only matches the gate while removing the perverse live coef, prefer it for interpretability. Low risk, pure robustness.",
+      "priority": "low"
+    },
+    {
+      "id": "m-11-ko-variance-sensitivity",
+      "name": "Sanity-band the per-round KO variance schedule against a 1-parameter monotone family",
+      "rationale": "The new schedule {0.92,0.92,0.95,0.97,1.02} was tuned on only 32 KO ties — a small sample. Confirm it is not overfit by checking that a smooth monotone 1-parameter family (e.g. s_round = 0.90 + 0.03*round_index) lands within noise of the hand-tuned schedule on per-tie LL/Brier. If the hand-tuned values beat the smooth family by < the bootstrap CI, prefer the smooth family (fewer free knobs, less overfit risk) — the champ_LL gain should survive.",
+      "priority": "low"
+    }
+  ],
+  "insights_markdown": "## Round 11 read: the title is Argentina's to lose, but the model's modal-champion Brazil is the fragile pick the overlooked factors expose\n\n**Where we are.** The gate is at mean_rps 0.21054 and the real win this round was calibration, not the leaderboard: the per-round KO variance schedule (champ_LL -0.0076) and the structural shootout blend finally make the deep coin-flip ties respect (a) that favourites fall 34% of the time and (b) whether a side actually has shootout depth. penalty_taker_depth becoming the first PLAYER-LEVEL term to clear the Elo-saturation wall confirms the thesis I have pushed since round 9: **the surviving frontier is orthogonal structure, not more quality.** Every quality re-expression (active_scorer_form, gk_settledness-as-prior, the round-9/10 coefficient terms) has died on the wall.\n\n**Who actually wins WC2026.** Argentina is the robust all-paths leader (15.5%) and deserves it: own_elo 2192, the deepest spine, and crucially they are one of only two contenders who DON'T fade at neutral venues (-0.05 vs Elo) and they are an elite late-game side (+0.40 late-goal balance). Their one soft spot — a single proven shootout taker — is now correctly dampening their coin-flip-heavy deep runs. **Spain** (11.8%, own_elo 2164) is the most under-rated by the public eye: a YOUNG rising spine (age 27.2 vs Argentina 31.4), an 8-man Barcelona chemistry axis, and clean open-play scoring (0.915 open-play share). Spain has the best trajectory of any contender. **France** is the quiet third force: travels well (+0.07 neutral), closes games (+0.39 late), but a soft keeper (40 caps) and 1 proven taker cap their ceiling.\n\n**The fragile pick.** Brazil is the MODAL champion (0.126) purely on a soft bracket path — its underlying profile is the weakest of the four: the coldest selected attack (active_scorer_form 17.5, lowest of contenders), the most penalty-dependent open play (0.19 pen share), a spine aging to 31.3, and the WEAKEST late-game balance of the contenders (+0.12). Three of my five overlooked factors this round (late_goal_balance_struct, open_play_goal_share, spine_age_cliff) independently flag Brazil as a paper modal champion. **If any single insight should move the published number, it is to discount Brazil's modal-champion label relative to Argentina/Spain.**\n\n**What's surprising.** England (-0.43) and Portugal (-0.51) and Germany (-0.52) are dramatically worse at neutral venues than their ratings imply — a tournament played entirely at neutral sites for them should quietly shave their deep-run odds. The model currently can't see this; r-11-neutralvenue is the fix and it is my single highest-conviction proposal.\n\n**What's fragile in the model.** The KO variance schedule is tuned on 32 ties (small) — m-11 sanity-bands it. And the live prior is now carrying a mildly perverse penalty_taker_depth coef — m-11 re-checks sim-only.\n\n**What next round should target.** Land the two HIGH backtestable orthogonal terms (neutral-venue residual, structural late-goal balance) into the gate; if either regresses, route the neutral term as a live-asymmetric nudge (the venue-asymmetry of WC2026 is too important to leave unmodeled). Then mine the club-axis chemistry and the age-cliff interaction. The theme is locked: WHEN goals happen, WHERE games are played, and HOW a squad is wired — never again how good it is.",
+  "predicted_winner": "Argentina",
+  "key_insight": "The model's MODAL champion (Brazil) is a soft-bracket artifact: three independent overlooked structural factors — trailing-24m late-goal balance (+0.12, weakest of contenders), open-play goal share (0.19 penalty-dependent), and an aging 31.3 spine — all flag Brazil as the most fragile contender, while the ALL-PATHS leader Argentina (and the rising Spain) are exactly the sides those factors favor. The single biggest blind spot is that WC2026 is played entirely at neutral venues for the 45 non-host teams, yet no feature isolates which giants (England -0.43, Portugal -0.51, Germany -0.52 ppg vs Elo) collapse without home support versus the travellers (France +0.07, Argentina -0.05) who don't.",
+  "stop_recommendation": false
+}

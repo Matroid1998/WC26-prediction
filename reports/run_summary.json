@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-06-13T04:54:27.201391+00:00",
+  "timestamp": "2026-06-29T19:32:54.097814+00:00",
   "as_of_live": "2026-06-06",
   "match_model": {
     "as_of": "2026-06-06",
@@ -44,15 +44,15 @@
       "year": 2018,
       "as_of": "2018-06-13",
       "n_matches_scored": 64,
-      "rps": 0.20611,
-      "log_loss": 0.97301,
-      "brier": 0.57991,
+      "rps": 0.20581,
+      "log_loss": 0.97061,
+      "brier": 0.57834,
       "accuracy": 0.59375,
       "actual": "France",
       "champion_prob_rank_of_actual": 5,
-      "p_win_actual": 0.0587,
-      "champ_log_loss": 2.83532,
-      "champ_brier": 0.9844,
+      "p_win_actual": 0.0607,
+      "champ_log_loss": 2.80181,
+      "champ_brier": 0.97555,
       "favorite_shrink_alpha": 1.0,
       "top5": [
         "Brazil",
@@ -62,45 +62,45 @@
         "France"
       ],
       "top5_p": [
-        0.232,
-        0.1347,
-        0.0971,
-        0.0776,
-        0.0587
+        0.2283,
+        0.1254,
+        0.0905,
+        0.0763,
+        0.0607
       ]
     },
     "wc2022": {
       "year": 2022,
       "as_of": "2022-11-19",
       "n_matches_scored": 64,
-      "rps": 0.21499,
-      "log_loss": 1.02738,
+      "rps": 0.21507,
+      "log_loss": 1.02743,
       "brier": 0.60699,
       "accuracy": 0.54688,
       "actual": "Argentina",
       "champion_prob_rank_of_actual": 2,
-      "p_win_actual": 0.1263,
-      "champ_log_loss": 2.0691,
-      "champ_brier": 0.85371,
+      "p_win_actual": 0.1181,
+      "champ_log_loss": 2.13622,
+      "champ_brier": 0.87012,
       "favorite_shrink_alpha": 1.0,
       "top5": [
         "Brazil",
         "Argentina",
         "Spain",
-        "Portugal",
-        "England"
+        "England",
+        "Portugal"
       ],
       "top5_p": [
-        0.2498,
-        0.1263,
-        0.0965,
-        0.0568,
-        0.0563
+        0.2549,
+        0.1181,
+        0.0911,
+        0.0603,
+        0.0557
       ]
     },
-    "mean_rps": 0.21055,
-    "mean_champ_log_loss": 2.45221,
-    "mean_champ_brier": 0.91905,
+    "mean_rps": 0.21044,
+    "mean_champ_log_loss": 2.46901,
+    "mean_champ_brier": 0.92284,
     "params": {
       "xi_per_year": 0.1,
       "shrink_n0": 32.0,
@@ -112,44 +112,44 @@
   },
   "top10": [
     {
-      "team": "Brazil",
-      "p_win": 0.1447
+      "team": "Argentina",
+      "p_win": 0.1566
     },
     {
-      "team": "Argentina",
-      "p_win": 0.1231
+      "team": "Brazil",
+      "p_win": 0.1267
     },
     {
       "team": "Spain",
-      "p_win": 0.1076
+      "p_win": 0.1172
     },
     {
       "team": "France",
-      "p_win": 0.0645
-    },
-    {
-      "team": "Portugal",
-      "p_win": 0.056
+      "p_win": 0.0673
     },
     {
       "team": "England",
-      "p_win": 0.0559
-    },
-    {
-      "team": "Mexico",
-      "p_win": 0.0458
-    },
-    {
-      "team": "Germany",
-      "p_win": 0.0435
+      "p_win": 0.0668
     },
     {
       "team": "Colombia",
-      "p_win": 0.0385
+      "p_win": 0.0585
+    },
+    {
+      "team": "Germany",
+      "p_win": 0.0476
+    },
+    {
+      "team": "Portugal",
+      "p_win": 0.0469
+    },
+    {
+      "team": "Mexico",
+      "p_win": 0.0416
     },
     {
       "team": "Netherlands",
-      "p_win": 0.0349
+      "p_win": 0.0335
     }
   ],
   "figures": [
@@ -159,6 +159,8 @@
     "reports/figures/fig_calibration.png",
     "reports/figures/fig_elo_timeline.png",
     "reports/figures/fig_feature_corr.png",
-    "reports/figures/fig_bracket.png"
+    "reports/figures/fig_knockout.png",
+    "reports/figures/fig_path_vs_strength.png",
+    "reports/figures/fig_geography_fatigue.png"
   ]
 }

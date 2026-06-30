@@ -1,0 +1,155 @@
+{
+  "round": 10,
+  "agent": "data-engineer",
+  "phase": "KNOCKOUT prediction (R32 underway, 1/16 played) — OVERLOOKED squad-ARCHITECTURE: break the gate plateau with second-moment structural signal Elo cannot see",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "summary": "Implemented all four of Agent-2's round-9 OVERLOOKED squad-architecture proposals as registered, toggleable, leakage-safe STRUCTURAL builders (each takes as_of; each has a 2018 & 2022 snapshot so the gate measures it). One-at-a-time deterministic gate ablation found the BREAK: adding squad_age_std + def_unit_cohesion to the prior moves the deterministic match-level mean_rps 0.21066 -> 0.21057 (-0.00010), improving BOTH editions; confirmed in the full N=50k Monte-Carlo backtest (mean_rps 0.21066 -> 0.21057, 2018 0.20642 -> 0.20623, 2022 0.21491 -> 0.21490; France still rank 5, Argentina still rank 2). This is 2.5x the round-9 gate move and breaks the plateau Agent-2 flagged. As Agent-2 predicted, the two QUALITY-adjacent proposals (wc_squad_continuity, threat_dispersion) REGRESS the gate (Elo-saturation wall) so they stay registered+enabled as feature columns but OUT of the prior, and are surfaced as a new live-only ko_readiness diagnostic block in the knockout prediction (pure reporting; never feeds the prior). Live run: fresh crawl pulled 73 played WC2026 matches (72 group + 1 KO); the R32 is genuinely underway with exactly 1 tie complete (Canada 1-0 South Africa, LOCKED). 49 tests pass (4 new round-10 tests incl. leakage guards); --offline reproduces byte-for-byte.",
+  "changes": [
+    {
+      "type": "feature+model",
+      "name": "OVERLOOKED STRUCTURAL (GATE BREAK): squad_age_std + def_unit_cohesion ADDED to the prior. squad_age_std = population std of squad age at the tournament (the SPREAD the registry's mean-age threw away: a tight 25-29 band peaks AND tires together vs a 21-34 pyramid with rotation + KO-closers). def_unit_cohesion = max same-club count among GK+DF (trained-together back-line automatisms that win tight 1-0 KO ties, orthogonal to def_spine_club_coef's club QUALITY). Both STRUCTURAL -> populated 32/32 in 2018 AND 2022 -> they enter the gate. One-at-a-time ablation (deterministic match-level mean_rps): +age_std -0.000085 (both years), +def_cohesion -0.000005, +both -0.000100 (0.210665->0.210565); full N=50k MC: mean_rps 0.21066->0.21057. Live coefficients sensible: def_unit_cohesion net +0.040 (concentrated in defw -0.025 = stronger defense), age_std net +0.0014 (defw -0.012). Both orthogonal to Elo (net +0.32). Fully revertible (toggle the two columns out of PRIOR_FEATURES).",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "feature",
+      "name": "wc_squad_continuity (HIGH proposal) built + ENABLED as a column but OUT of the prior. Share of the 16-player (most-capped) spine that played in the team's PREVIOUS WC squad (2026 uses squads_2022.json; 2022 uses squads_2018.json; 2018 has no 2014 file -> NaN+imputed -> a PARTIAL but real backtest on 2022 only). Name-match on the canonical `name` string. Coverage verified: 26/48 of 2026 teams have a 2022 prior (24/32 of 2022 teams have a 2018 prior). Gate ablation: ADD +0.000045, REPLACE squad_caps_top11->continuity +0.000040 -> REGRESSES (Elo-saturation, exactly as Agent-2 warned) -> kept enabled as a feature + surfaced in the live ko_readiness report (Argentina 0.875 most-intact champion core; England 0.500 most rebuilt) but NOT in the prior. returning_caps_share (caps-weighted variant) registered DISABLED.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "threat_dispersion (HIGH proposal) built + ENABLED as a column but OUT of the prior. 1 - shrunk(top-3 career-goal share), from the per-player `goals` field (100% covered, NEVER used in rounds 1-9). Higher = distributed attack = KO-robust; low = one-man attack man-markable in a single leg. Verified real dispersion: Spain 0.46 / Germany 0.47 (distributed) vs Argentina 0.27 / Portugal 0.29 (top-heavy/Messi-Ronaldo-dependent) — exactly Agent-2's predicted direction. Gate ablation: ADD +0.000065 -> REGRESSES (Elo-saturation) -> kept enabled + surfaced in ko_readiness, NOT in the prior. threat_concentration (= 1 - dispersion, orientation test) and attack_depth_n (count >=10 career goals) registered DISABLED.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "report",
+      "name": "NEW ko_readiness block in knockout_prediction.json (Agent-2 m-9 guidance): for the top-12 live contenders, surfaces the four STRUCTURAL squad-architecture diagnostics {squad_continuity, threat_dispersion, age_std, def_unit_cohesion} alongside Elo. These are orthogonal to overall strength (so they regress the match-level gate) but separate same-Elo contenders on KO-readiness. Pure post-hoc reporting on leakage-safe era-correct squad attributes; never feeds the prior, never changes a leaderboard number (same discipline as path_vs_strength). team_features threaded through predict_knockout/run and the simulate stage.",
+      "files": ["src/model/knockout.py", "src/run_all.py"]
+    },
+    {
+      "type": "test",
+      "name": "4 new round-10 tests (49 total, all green): test_wc_squad_continuity_intersection_and_prev_edition (spine-INTERSECT-previous/N, era-correct prev file, 2018->NaN no-2014-file leakage-safe), test_threat_dispersion_distributed_vs_topheavy (distributed > one-man, volume floor -> NaN), test_age_std_and_def_cohesion (pop-std exactness, max-same-club GK+DF, thin-unit -> NaN), test_round10_structural_features_in_prior_and_backtestable (age_std+def_cohesion in PRIOR_FEATURES + non-constant in BOTH 2018 & 2022; continuity OUT of prior + imputed in 2018 / populated in 2022).",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "live_state": {
+    "as_of": "2026-06-29",
+    "played_matches_ingested": 73,
+    "group_matches_played": 72,
+    "ko_matches_played": 1,
+    "ko_games_locked": 1,
+    "locked_ko": "M73: Canada 1-0 South Africa (Canada advanced to R16)",
+    "qualifiers": 32,
+    "eliminated_group_stage": 16,
+    "r32_ties_parsed": 16,
+    "parsed_r32_equals_real_ties": true
+  },
+  "feature_table": {
+    "n_teams_live": 48,
+    "n_features": 42,
+    "new_columns": ["wc_squad_continuity", "returning_caps_share", "threat_dispersion",
+                    "threat_concentration", "attack_depth_n", "squad_age_std",
+                    "veteran_count", "def_unit_cohesion"],
+    "new_columns_in_prior": ["squad_age_std", "def_unit_cohesion"],
+    "new_columns_enabled_not_in_prior": ["wc_squad_continuity", "threat_dispersion"],
+    "new_columns_disabled_diagnostics": ["returning_caps_share", "threat_concentration",
+                                         "attack_depth_n", "veteran_count"],
+    "notes": "All eight round-10 columns are STRUCTURAL (era-correct squad files). squad_age_std/def_unit_cohesion populated 32/32 in both 2018 & 2022 (enter the gate). wc_squad_continuity populated 24/32 in 2022, 0/32 in 2018 (no 2014 file). threat_dispersion populated 32/32 in both."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage; knockout phase conditions on the REAL R32 bracket (1 KO game locked)",
+    "params": {
+      "xi_per_year": 0.10, "shrink_n0": 32.0, "ridge_alpha": 2.0,
+      "gbm_enabled": true, "gbm_blend_w": 0.45, "host_gamma_frac": 0.65,
+      "use_shootout_skill": true, "ko_variance_s": 0.95, "n_sims_final": 50000,
+      "live_as_of": "2026-06-29", "elo_trend_live_scale": 0.5
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "as_of": "2026-06-06 holdout",
+      "dixon_coles_holdout": {"rps": 0.16811, "log_loss": 0.86357, "brier": 0.5059, "accuracy": 0.59868},
+      "blend_holdout": {"rps": 0.1654, "log_loss": 0.85552, "brier": 0.50091, "accuracy": 0.60669},
+      "n_holdout": 2123
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20623, "log_loss": 0.97201, "brier": 0.57693, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.060,
+                 "champ_log_loss": 2.81809,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21490, "log_loss": 1.02699, "brier": 0.60688, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.120,
+                 "champ_log_loss": 2.11677,
+                 "top5": ["Brazil", "Argentina", "Spain", "France", "Portugal"]},
+      "mean_rps": 0.21057,
+      "mean_champ_log_loss": 2.46743,
+      "delta_vs_round9": "-0.00009 (0.21066 -> 0.21057); 2018 -0.00019 (0.20642->0.20623), 2022 -0.00001 (0.21491->0.21490). BOTH editions improve; France rank 5 / Argentina rank 2 invariant. The plateau is broken with genuinely new STRUCTURAL signal (age dispersion + defensive-unit cohesion)."
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-29",
+    "phase": "knockout",
+    "ko_games_played": 1,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "top10": [
+      {"team": "Argentina", "p_win": 0.1569},
+      {"team": "Brazil", "p_win": 0.1226},
+      {"team": "Spain", "p_win": 0.1203},
+      {"team": "France", "p_win": 0.0687},
+      {"team": "England", "p_win": 0.0670},
+      {"team": "Colombia", "p_win": 0.0547},
+      {"team": "Portugal", "p_win": 0.0484},
+      {"team": "Germany", "p_win": 0.0426},
+      {"team": "Mexico", "p_win": 0.0404},
+      {"team": "Netherlands", "p_win": 0.0349}
+    ],
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.5211},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "ko_readiness_top4": [
+      {"team": "Argentina", "elo": 2192.6, "continuity": 0.875, "threat_dispersion": 0.265, "age_std": 4.37, "def_cohesion": 2.0},
+      {"team": "Brazil", "elo": 2060.5, "continuity": 0.688, "threat_dispersion": 0.335, "age_std": 4.649, "def_cohesion": 3.0},
+      {"team": "Spain", "elo": 2164.3, "continuity": 0.625, "threat_dispersion": 0.463, "age_std": 3.932, "def_cohesion": 3.0},
+      {"team": "France", "elo": 2146.9, "continuity": 0.688, "threat_dispersion": 0.323, "age_std": 3.702, "def_cohesion": 1.0}
+    ],
+    "note": "Knockout prediction is largely stable vs round 9 (the new prior terms are small, structural, and the bracket is fixed with 1 locked KO). Argentina remains the robust all-paths title leader (15.7%) and Brazil the fragile modal champion (a 52.1% coin-flip in the modal Spain-Brazil final). The new ko_readiness block makes Agent-2's nuance explicit: Argentina has the most-intact champion core (continuity 0.875) but the most CONCENTRATED threat (dispersion 0.265, Messi-dependent), while Spain is the most distributed (0.463) — the structural fragility that would let a single-leg man-marking job upset Argentina."
+  },
+  "mandatory_checks": {
+    "eliminated_groupstage_at_zero": "PASS (Uruguay/South Korea/Scotland/Saudi Arabia/Iran/Qatar + 10 others all p_win=0; South Africa reached R32 but lost the locked tie -> p_r16=0, p_win=0)",
+    "parsed_r32_equals_real_16_ties": "PASS (frozenset equality, n=16)",
+    "canada_in_r16": "PASS (p_r16=1.0, locked R32 winner)",
+    "probs_sum_to_1_over_live_qualifiers": "PASS (sum=1.000000 over 32)",
+    "pytest": "PASS (49 passed)",
+    "offline_reproduces": "PASS (byte-identical mean_rps 0.21057, same top order)"
+  },
+  "figures": [
+    "reports/figures/fig_bracket.png",
+    "reports/figures/fig_group_stage.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "artifacts": [
+    "reports/knockout_prediction.json",
+    "reports/championship_probabilities.csv",
+    "reports/round_reach_probabilities.csv",
+    "data/processed/backtest_summary.json",
+    "data/processed/sim_2026.parquet"
+  ],
+  "implemented_proposal_ids": ["r-10-continuity", "r-10-threat", "r-10-agestd", "r-10-defcohesion",
+                               "m-9-continuity-orientation-test", "m-9-structural-replacement-not-addition"],
+  "kept": ["squad_age_std (in prior, gate -0.000085)", "def_unit_cohesion (in prior, gate -0.000005)",
+           "wc_squad_continuity (column + ko_readiness; not in prior)",
+           "threat_dispersion (column + ko_readiness; not in prior)"],
+  "reverted_or_disabled": ["wc_squad_continuity as prior term (regresses gate +0.000045)",
+                           "threat_dispersion as prior term (regresses gate +0.000065)",
+                           "returning_caps_share, threat_concentration, attack_depth_n, veteran_count (disabled diagnostics)"],
+  "open_questions": [
+    "wc_squad_continuity is only PARTIALLY backtestable (2022 only; 2018 needs a 2014 squad file). A one-off squads_2014.json crawl (Wikipedia WC2014 squads, same builder) would make it fully backtestable on both editions and is the natural next step if Agent 2 wants to retest it as a prior term with full coverage.",
+    "Only 1 KO game is played (Canada-South Africa), so the per-tie rest / ET-fatigue carry-over still has limited runway; as R16 fixtures + any ET games appear the live block will exercise more. The structural round-10 terms are unaffected (pre-tournament).",
+    "The two QUALITY-orthogonal columns (continuity, threat_dispersion) regress the match-level gate but carry clear face-valid KO signal. They are surfaced in ko_readiness rather than forced into the prior; if Agent 2 wants them to MOVE the live prediction (not just the report), an asymmetric live-only prior term (like the elo_trend cap) is the leakage-safe mechanism."
+  ]
+}

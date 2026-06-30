@@ -1,0 +1,144 @@
+{
+  "round": 9,
+  "agent": "insight-strategist",
+  "phase": "KNOCKOUT prediction (R32 underway, 1/16 played) — OVERLOOKED-FACTORS hunt: break the gate plateau with STRUCTURAL squad-architecture signal that Elo cannot see",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+
+  "review": {
+    "face_validity": "PASS. The elite cluster is correctly at the top (Argentina 15.6%, Brazil 12.1%, Spain 12.1%, France 6.9%) and the path-vs-strength decomposition is honest: Argentina leads on title prob BUT its neutral-strength title (18.5%) is below Brazil's (18.7%), so its lead is a softer-bracket dividend, not raw superiority — exactly the kind of nuance a naive Elo ranking would hide. Host lift is sane and NOT inflated: Mexico 4.1%, USA 3.0%, Canada 3.1% (Canada's 19.3% semi prob is path-driven, not a rating bug — it is R16-locked into a weak quarter). No leakage red flags: all 16 group-stage-eliminated teams + South Africa sit at exactly p_win=0; Canada p_r16=1.0 (locked); probs sum to 1 over the 31 live qualifiers. Over-confidence scan of the 15 unplayed R32 ties: only Argentina-Cape Verde (0.849) is above 0.80, and that is defensible (largest Elo gap in the round vs the weakest qualifier). The two coin-flips (Netherlands-Morocco 0.530, Ivory Coast-Norway 0.513) are appropriately uncertain. Calibration plot regenerated; no systematic mis-fit flagged by the engineer.",
+    "gate_assessment": "The engineer delivered the FIRST gate improvement since the plateau (mean_rps 0.21070 -> 0.21066, -0.00004), and crucially did it the RIGHT way: a REPLACEMENT (flat squad_club_coef -> def_spine_club_coef), not column bloat. I fully endorse the honesty in honest_caveats: every structural ADDITION was neutral-to-worse because Elo already saturates the match-level model via the prior. This is the key strategic lesson for round 9 — the remaining signal is NOT in adding more 'how good is the squad' columns (Elo eats them) but in squad-ARCHITECTURE features that are ORTHOGONAL to overall strength: cohesion, threat-distribution, age-balance, unit chemistry. A top-heavy 223-goal Argentina and a distributed 117-goal Spain can have identical Elo and market value yet very different KO fragility — that variance is what Elo cannot price and what I target this round.",
+    "live_calibration_assessment": "The elo_trend_48m live cap (0.5x) and injury degrade landed as I asked in round 8: Brazil softened -1.03pp (the cap did 0.99pp of it; injuries a corroborating 0.03pp) and the in-form risers Spain/France/Colombia firmed. The decomposition is transparent and the leakage guard (test_live_only_transforms_do_not_touch_backtest, byte-identical 2022 prior across scales) is exactly the discipline this asymmetric design needs. I am satisfied the live transforms are not contaminating the gate. The remaining fragility is real and worth flagging: Brazil's modal-champion status is a 51.8% coin-flip from flipping to Spain, and Brazil's modal PATH runs Japan -> Ivory Coast -> England -> Argentina -> Spain (mean opp Elo 2055, the toughest of any contender). The headline 'modal champion Brazil' is therefore the single most fragile claim in the output; the all-paths leader Argentina (softest path, highest live Elo) is the more robust pick.",
+    "leakage_flags": "None new. The structural builders assert pre-as_of; the injuries file is hand-maintained public information dated before the cutoff. One thing to watch as the bracket advances: opp_adjusted_gf/ga are fit on a DC model that INCLUDES the in-tournament fixtures (acknowledged by the engineer as negligible at 27k matches) — fine now, but if a contender plays 3 more KO games the residual could start to self-reference; keep the sample-size caveat in view."
+  },
+
+  "prior_proposal_verdicts": [
+    {
+      "proposal": "scorer_availability_degrade (injury-adjusted squad quality) [round-8 MEDIUM]",
+      "status": "kept",
+      "evidence": "Implemented as availability_index (injuries_2026.json) multiplying squad-quality prior columns DOWN in the live snapshot. Effect honestly small (Brazil -0.03pp) because EB shrinkage anchors to the rating prior and only ~2 of ~17 prior columns are squad-quality. Directionally correct, leakage-safe, registered, revertible. Kept but correctly sized — it corroborates the elo_trend cap rather than driving the correction. I accept the small magnitude; the mechanism is sound and will matter more if a larger value-share contender is hit."
+    },
+    {
+      "proposal": "defensive_solidity_ko / def_spine quality [round-8 MEDIUM, evolved from r-7-def]",
+      "status": "kept",
+      "evidence": "Realized as the def_spine_club_coef REPLACEMENT of flat squad_club_coef — the ONLY change that moved the gate (mean_rps -0.00004, concentrated in 2022 0.21498->0.21491; actual-champion ranks invariant). This validates the 'defence wins knockouts' targeting hypothesis at the structural level. Strong keep."
+    },
+    {
+      "proposal": "knockout_experience_spine (squad players with prior WC-KO appearances) [round-8]",
+      "status": "inconclusive",
+      "evidence": "Not implemented this round. Related territory (squad_caps_concentration / squad_depth_caps) was built and ABLATED OUT (neutral-to-worse on the gate). The specific 'prior-WC-KO-minutes' variant was not tested. I am NOT re-proposing the caps-based version (it failed); I am pivoting to squad-CONTINUITY (returning-from-last-WC share), a cleaner and differently-constructed proxy for tournament-tested cohesion — see proposal 1."
+    },
+    {
+      "proposal": "set_piece_dependency (share of goals from dead balls) [round-8]",
+      "status": "reverted",
+      "evidence": "Effectively not viable as proposed: I verified the goalscorers feed flags only `penalty` (not free-kick/corner/header), and FBref (the clean per-team set-piece source) returns HTTP 403 to the fetcher, so a backtestable team-level set-piece-share cannot be built from available/derivable data. The in-game-penalty share alone is ~10% of goals (2018 9.6%, 2022 9.9%) and too thin to carry signal. I am formally retiring this as infeasible rather than chasing a dead source — see deferred_infeasible."
+    },
+    {
+      "proposal": "per_tie_rest_fatigue_asymmetry / ko_extra_time_fatigue [round-7/8]",
+      "status": "inconclusive",
+      "evidence": "The engineer carries per-tie rest multipliers and KO variance, but the SPECIFIC ET-minutes carry-over has limited runway right now (only 1 KO tie played, no ET yet). Defer activation until R16 fixtures + any ET games exist; the mechanism remains registered-adjacent. Not re-proposing as a headline this round."
+    }
+  ],
+
+  "proposals": [
+    {
+      "name": "wc_squad_continuity",
+      "rank": 1,
+      "priority": "high",
+      "why_overlooked": "Every cohesion idea so far has been proxied by CAPS (squad_caps_top11, caps_concentration, depth_caps) — all of which the gate rejected because total caps is ~collinear with Elo/age (good teams have capped players). Nobody has measured the orthogonal thing that actually decides knockout football: how much of THIS squad has played a World Cup KNOCKOUT together BEFORE. That is squad CONTINUITY across editions, and it is invisible to caps (a 100-cap player new to this cycle's group adds caps but zero shared-tournament chemistry) and invisible to Elo (a freshly rebuilt side can rate highly on recent friendlies). It is the most direct measurable proxy for the 'minutes-played-together / tournament-tested spine' factor the brief explicitly calls overlooked, and it has never been proposed in rounds 1-9.",
+      "mechanism": "Knockout ties are won by composure under single-leg pressure: penalty order discipline, game-state management, knowing your teammate's runs in the 88th minute. Squads whose core survived the LAST World Cup carry that shared scar tissue (e.g. Argentina's 2022 champions largely intact -> serial finals; France's 2018->2022 core reaching consecutive finals). A rebuilt squad of equal nominal quality is more brittle in its first deep KO run. The signal is strongest exactly where the model is weakest: separating same-Elo contenders by KO-readiness.",
+      "feature_spec": "For each team, take the 16 most-capped players in the current edition's squad file (the spine + key rotation). continuity = |current_spine_names INTERSECT previous_edition_full_squad_names| / 16. Previous edition resolved by _wc_year_for_asof -> the edition's squad file (2026 uses squads_2022.json; 2022 uses squads_2018.json). Name-match on the canonical `name` string already shared across our own squad files. NaN (imputed) when no previous-edition squad file exists for that team (e.g. a debutant nation, or 2018 snapshot which would need 2014). Optionally also expose returning_starters_caps_share = (sum caps of returning spine)/(sum caps of spine) for a quality-weighted variant. Expected positive net_strength sign.",
+      "source": "DERIVE from existing data/interim/squads_2026.json + squads_2022.json + squads_2018.json (already crawled, 100% name+caps coverage). No new fetch. Verified: 26/48 of the 2026 teams have a 2022 squad file; 24/32 of the 2022 teams have a 2018 file (so the 2022 backtest snapshot CAN compute it).",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "backtest_caveat": "Computable on the 2022 backtest snapshot (needs the 2018 prior-edition file -> present for 24/32 teams). NOT computable on the 2018 snapshot (would need a 2014 squad file we do not have) -> it will be constant/imputed there and simply not enter the 2018 gate. This is a PARTIAL backtest, but a meaningful one: on 2022 the actual champion Argentina scores the HIGHEST continuity (0.56), and finalists France (0.50)/Croatia-into-bronze (0.50) are next — the right direction on the one edition that can test it. To get full 2018 coverage the engineer could add a one-off squads_2014.json crawl (Wikipedia WC2014 squads, same builder), which I recommend as a stretch.",
+      "expected_effect": "Positive. Rough magnitude: a +0.3 continuity gap should map to a small positive attack/strength prior bump; I expect it to nudge Argentina (0.56) and Portugal (0.50) up and the rebuilt Spain/Germany (0.38) down at the margin. Gate effect likely tiny (Elo-saturation caveat applies) but the RIGHT sign on the testable edition; primary value is as an orthogonal KO-readiness term the live prediction can use.",
+      "leakage_check": "Strictly leakage-safe. Squad lists are fixed at each tournament's start; the previous-edition file is from a tournament that ENDED years before the current as_of. No future information. Assert max source date (prior-edition squad announcement) < as_of holds by construction (the prior edition is over)."
+    },
+    {
+      "name": "squad_goal_threat_distribution",
+      "rank": 2,
+      "priority": "high",
+      "why_overlooked": "The per-player `goals` field (career international goals) is present at 100% in all three squad files and has NEVER been used in any feature or proposal (rounds 1-9). Every scoring-distribution feature built so far (scorer_concentration, distinct_scorers, scorer_herfindahl) is IN-TOURNAMENT only -> it is fully imputed in the backtest and cannot move the gate, and it needs the tournament to already be underway. A STRUCTURAL version computed from career goals is available BEFORE a ball is kicked and is fully backtestable. It is the structural analogue the in-tournament block is missing.",
+      "mechanism": "Knockout ties punish single-point-of-failure attacks: a side whose goals historically funnel through one or two men (Argentina 223 career goals with Messi 117 + top-3 share 0.75; Portugal 259 with Ronaldo 143, top-3 0.72) can be man-marked or shut down on an off-night in a single leg, whereas a distributed scoring squad (Spain top-3 share 0.52; Germany 0.51) keeps multiple threats live into extra time. This is orthogonal to TOTAL squad quality (Elo/market value): two squads with equal value can have opposite threat concentration. Note this is NOT a duplicate of the round-1 market-value-concentration idea (which I and the engineer abandoned) — that measured MONEY concentration; this measures realized GOAL-PRODUCTION concentration, a much more direct KO-fragility signal.",
+      "feature_spec": "From the era-correct squad file, per team collect career intl goals g_i per player. Primary column threat_dispersion = 1 - (sum of top-3 g_i)/(sum of all g_i)  [higher = more distributed = more KO-robust]. Also expose attack_depth_n = count of players with g_i >= 10 (number of proven international scorers). Shrink the ratio toward the cross-team mean with a small pseudo-count to damp low-goal squads. NaN+imputed when total squad goals < a floor (e.g. 20) or no goals field. Expected sign: positive net_strength for dispersion (distributed attack is sturdier) OR — equally interesting — test the CONCENTRATION (top-3 share) directly with expected small NEGATIVE sign. Let the ablation pick the orientation.",
+      "source": "DERIVE from existing squads_{2018,2022,2026}.json `goals` field (verified 100% coverage; sample dispersion confirmed real: top-3 share ranges 0.51-0.75 across contenders). No new fetch.",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "backtest_caveat": "Fully backtestable on BOTH 2018 and 2022 snapshots (career goals present at 100% in both files). This is the cleanest fully-backtestable proposal of the four.",
+      "expected_effect": "Positive for dispersion / negative for concentration, small magnitude. Likely subject to the Elo-saturation caveat at the match level, so I would test it as a REPLACEMENT-or-orthogonal companion rather than expecting a big standalone gate move. Its highest value is structural: it would flag top-heavy Argentina/Portugal as marginally more KO-fragile and distributed Spain/Germany as sturdier — a nuance the current prior is blind to. Worth trying interaction with shootout/KO variance too.",
+      "leakage_check": "Strictly safe. Career goals are a player attribute fixed at squad-announcement (pre-tournament); the squad file is era-correct (no future caps/goals bleed in). Assert squad-file validity per the existing _wc_year_for_asof gating already used by every squad feature."
+    },
+    {
+      "name": "squad_age_dispersion",
+      "rank": 3,
+      "priority": "medium",
+      "why_overlooked": "squad_avg_age and pct_peak_age (share 24-29) are both in the registry, but the SPREAD of ages has never been considered. Two squads with identical mean age (say 27) are very different if one is a tight band of 25-29-year-olds all peaking together (cliff risk, and everyone tiring at the same rate across 7 games) versus a balanced pyramid of 21-to-34 (fresh legs for rotation + veteran spine for the KO moments). Mean age throws away exactly this second-moment information, and nobody mined it in rounds 1-9.",
+      "mechanism": "A deep tournament is an endurance test across up to 7 matches in ~30 days plus travel; a well-DISPERSED age profile gives a manager genuine rotation (young energy off the bench for fatigue, experienced heads to close KO ties) and hedges the 'whole golden generation declines at once' failure mode. Conversely an over-uniform old squad (low dispersion, high mean) is the classic late-cycle giant that fades — the very Brazil-coasting pattern elo_trend_48m tries to catch but from a different, structural angle (squad construction rather than results trajectory), so it adds orthogonal information.",
+      "feature_spec": "age_std = population standard deviation of age_at_tournament over all squad players (verified real dispersion: 2026 median 4.01, range 3.01-5.34). Consider a non-linear encoding (e.g. distance from the historically-optimal ~4.0-4.5 band) since BOTH too-uniform and too-scattered may be suboptimal — but start with the raw std and let the ridge weight it. Optionally pair with veteran_count = players aged >= 31 (the KO-closer tier). NaN+imputed when < 15 valued ages. Expected sign: open (likely small positive for moderate dispersion); test on the gate.",
+      "source": "DERIVE from squads_{2018,2022,2026}.json `age_at_tournament` (100% coverage in all three; dispersion confirmed). No new fetch.",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "backtest_caveat": "Fully backtestable on both 2018 and 2022 snapshots.",
+      "expected_effect": "Small. Given the Elo-saturation plateau I do not expect a large standalone gate move; value is as a cheap orthogonal structural term and a hedge that complements elo_trend (results-decline) with squad-construction-decline. If it is neutral on the gate, register it DISABLED (revertible) rather than forcing it — consistent with the engineer's disciplined ablation policy.",
+      "leakage_check": "Strictly safe — ages are fixed at the era-correct squad announcement, gated by the existing squad-file mechanism. No future information."
+    },
+    {
+      "name": "def_unit_cohesion",
+      "rank": 4,
+      "priority": "medium",
+      "why_overlooked": "def_spine_club_coef (just added) measures the QUALITY of the defensive unit's clubs but treats a back line drawn from 5 different elite clubs the same as 4 defenders from ONE elite club. Defensive organization in knockout football is disproportionately about trained-together automatisms (offside line, covering runs, set-piece marking), which a same-club sub-unit has and a scattered one does not. This same-club-cohesion angle is distinct from the abandoned overall-squad-club-concentration idea and from def_spine quality; it has not been proposed.",
+      "mechanism": "A 1-0 KO win is built on a back line that defends as a unit without thinking. Defenders (and the GK) who play together weekly at club level import those automatisms directly (e.g. England's 4 Man-City-axis defenders, Spain's 3 Barcelona defenders, Germany's 3 Bayern defenders in 2026). The benefit is specifically DEFENSIVE and specifically KNOCKOUT (tight, low-event games) — exactly the regime the model under-serves — and it is orthogonal to club QUALITY (you can have a high-coef but scattered back line).",
+      "feature_spec": "From the era-correct squad file, restrict to GK+DF, count players per club_display, def_cohesion = max(club_count) among the defensive unit (verified real dispersion in 2026: England 4 Man City, Spain/Brazil/Germany 3, France 1). Normalize by defensive-unit size for a share variant. Consider a GK+top-4-by-caps-DF restriction to approximate the likely starting back line. NaN+imputed when < 6 defensive players or no club info. Expected small POSITIVE net_strength (more cohesion -> stronger/steadier), strongest via the defensive-weakness (defw) target.",
+      "source": "DERIVE from squads_{2018,2022,2026}.json (pos + club_display, 100% coverage). No new fetch.",
+      "fetch_hint": "derive-from-existing",
+      "backtestable_2018_2022": true,
+      "backtest_caveat": "Fully backtestable on both 2018 and 2022 snapshots.",
+      "expected_effect": "Small positive on defensive solidity; subject to Elo-saturation at the match level. Test as an orthogonal companion to def_spine_club_coef (NOT a replacement). If neutral on the gate, register DISABLED. Its live value would be to firm sides with a same-club back line (England, Spain) in tight KO ties.",
+      "leakage_check": "Strictly safe — club affiliations fixed at era-correct squad announcement, existing gating applies."
+    }
+  ],
+
+  "deferred_infeasible": [
+    {
+      "name": "set_piece_dependency (dead-ball goal share)",
+      "reason": "RETIRED as infeasible to backtest cleanly. goalscorers flags only `penalty` (not FK/corner/header); FBref (the clean per-team set-piece source) returns HTTP 403 to the fetcher. In-game-penalty share alone is ~10% of goals (2018 9.6%, 2022 9.9%) — too thin. Would require a manual per-team FBref/Wikipedia set-piece table per edition, which is fragile and unverifiable. Do not chase."
+    },
+    {
+      "name": "disciplinary_suspension_risk (accumulated cards -> next-tie suspensions)",
+      "reason": "NOT buildable: results_raw has NO card columns and no booking feed is in the repo. Per-tournament card scraping (Wikipedia match reports) is fragile and only marginally relevant (yellow-card accumulation resets after the QF; a single suspension is a small XI perturbation). Lower value than the four structural proposals; defer unless a card source appears."
+    },
+    {
+      "name": "inter-venue travel distance / altitude / heat per tie",
+      "reason": "Still not buildable for the BRACKET: wc2026_structure.json and wc2026_fixtures carry no venue/city for KO ties, and results_raw `city` is not mapped to lat/long/elevation in the pipeline. Proposed in rounds 1-2, never built for this reason. Could be revived ONLY if the engineer adds a venue->city->(lat,long,elevation) table for the 2026 KO sites AND assigns ties to venues — a large build for a small, contested effect. Not a round-9 priority."
+    }
+  ],
+
+  "model_change_proposals": [
+    {
+      "name": "m-9-continuity-orientation-test",
+      "rationale": "For wc_squad_continuity and squad_goal_threat_distribution, run the engineer's one-at-a-time ablation in BOTH orientations (dispersion vs concentration; continuity-share vs returning-caps-share) and keep only the orientation that improves OR is neutral-with-correct-sign on the 2022 gate. Given the plateau, the realistic win is a neutral-gate structural column that the LIVE prediction can use to separate same-Elo contenders — register such columns ENABLED-live-only if they help the live face-validity without hurting the gate, mirroring the elo_trend live-cap asymmetry that already works.",
+      "priority": "high"
+    },
+    {
+      "name": "m-9-structural-replacement-not-addition",
+      "rationale": "The round-8 lesson is decisive: ADDITIONS are dead (Elo saturation), REPLACEMENTS win. Test whether wc_squad_continuity can REPLACE the weak squad_caps_top11 in the prior (both proxy 'experienced spine', but continuity is the KO-relevant, less-Elo-collinear version). A swap keeps column count flat and has the best shot at moving the gate, exactly like flat->def_spine did.",
+      "priority": "high"
+    },
+    {
+      "name": "m-9-brazil-modal-fragility-report",
+      "rationale": "Brazil is the modal champion only via a 51.8% coin-flip in the modal final, while carrying the toughest mean path (opp Elo 2055) and the largest injury load. Add a one-line ROBUSTNESS flag to the report when the modal champion's title prob is within ~1pp of the runner-up AND its mean_path_opp_elo is the highest among the top-4 — i.e. explicitly label the modal call 'fragile' and surface the all-paths leader (Argentina) as the robust pick. Pure reporting; no model change; prevents over-reading the modal headline.",
+      "priority": "medium"
+    },
+    {
+      "name": "m-9-ko-variance-per-round-revisit",
+      "rationale": "Re-examine ko_variance_s=0.95 now that R32 is live with two genuine coin-flips (NED-MAR 0.530, CIV-NOR 0.513). Single-leg KO ties are higher-variance than the group stage; a modestly higher per-round variance in R32/R16 (e.g. s 0.95 -> 0.90 for early rounds only) would slightly compress the very high favourites (Argentina 0.849, Spain 0.778) toward realistic single-leg upset rates without touching the gate. Test against historical WC KO upset frequency, not the finals scoring. Low risk, revertible.",
+      "priority": "medium"
+    }
+  ],
+
+  "insights_markdown": "## Round 9 read: the plateau is an Elo-saturation wall — climb it with squad ARCHITECTURE, not more quality columns\n\nThe engineer's honest finding is the headline: every structural ADDITION is neutral-to-worse on the gate because Elo already absorbs 'how good is this squad' through the prior. The only win was a REPLACEMENT (flat club-coef -> defensive-spine club-coef). The strategic implication for the overlooked-factors hunt is sharp: stop adding strength proxies (Elo eats them) and start adding ORTHOGONAL squad-architecture features — cohesion, threat-distribution, age-balance, unit chemistry — that two equally-rated squads can differ on. That is where the un-priced KO signal lives.\n\n**My four proposals are all of that type and all (largely) backtestable from data already in the repo:** (1) wc_squad_continuity — share of the spine returning from the last World Cup, the most direct 'tournament-tested core / minutes-together' proxy, and on the one edition that can test it (2022) the actual champion Argentina scores HIGHEST (0.56) with finalists France/Croatia next — the right sign; (2) squad_goal_threat_distribution — built from the never-used career-goals field, flagging top-heavy Argentina/Portugal (top-3 goal share 0.72-0.75) as KO-fragile vs distributed Spain/Germany (0.51-0.52); (3) squad_age_dispersion — the second moment of age that mean-age throws away, a structural complement to elo_trend's results-decline; (4) def_unit_cohesion — same-club back-line automatisms that def_spine QUALITY ignores.\n\n**Who really wins WC2026?** The model says Argentina is the robust pick and I agree: 15.6% all-paths, highest live Elo (2193), softest path (mean opp Elo 1930), AND — newly relevant to my proposals — the most-intact champion core (0.56 continuity) and the deepest proven goal threat (223 career goals). Its only structural red flag is threat CONCENTRATION (Messi-dependent, top-3 share 0.75) — exactly the fragility proposal 2 would price, so if anything beats Argentina it is a side that shuts Messi down in a single leg. **Brazil as 'modal champion' is the most fragile claim in the output**: a 51.8% coin-flip in the modal final, the toughest path of any contender (opp Elo 2055), the heaviest injury load, AND a declining trajectory the live elo_trend cap only half-corrects. Spain is the live riser to watch — distributed scoring (0.52), best defensive solidity, now within 0.07pp of Brazil for the No.2 spot — and is the most likely team to flip the modal final. **My single-best bet: Argentina wins, but the value is in correctly DOWN-grading Brazil's modal status, which my threat-distribution and continuity features reinforce structurally.**\n\n**What next round should target:** if continuity/threat-distribution move the 2022 gate (even neutrally with correct sign), promote them as live-only orthogonal terms like the elo_trend cap; if the engineer can crawl a one-off squads_2014.json, wc_squad_continuity becomes FULLY backtestable on both editions and is my highest-conviction structural addition. The remaining frontier after that is shot/xG data (still absent) — the only thing that would let us separate lucky finishing from real territorial dominance in the KO games now being played.",
+
+  "predicted_winner": "Argentina",
+  "key_insight": "The gate plateau is an Elo-saturation wall: adding squad-QUALITY columns is dead because Elo already prices them. The unexploited signal is squad ARCHITECTURE — features two equally-rated squads differ on. WC-squad continuity (returning-from-last-WC core) and career-goal threat-distribution are both never-used, largely backtestable, and orthogonal to strength; on the one edition that can test continuity (2022) the actual champion Argentina scores highest, and both features structurally reinforce the model's most important correction — downgrading injury-hit, tough-path, declining Brazil from its fragile 'modal champion' status toward Argentina (robust all-paths leader) and the rising, distributed-scoring Spain.",
+  "stop_recommendation": false
+}

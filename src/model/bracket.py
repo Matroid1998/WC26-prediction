@@ -127,12 +127,40 @@ def _build_tree(diag: dict, r32: dict[str, tuple[str, str]]) -> dict:
     return {"rounds": rounds, "winner_of": winner_of, "champion": champion}
 
 
+def _live_status(diag: dict) -> tuple[dict, dict]:
+    """From the live state in ``diag``, return (realized{team->row},
+    status{team->'qualified'|'eliminated'|'in_contention'}). Empty when there is
+    no live conditioning (pre-tournament)."""
+    live = diag.get("live")
+    if live is None or not getattr(live, "any_played", lambda: False)():
+        return {}, {}
+    from .live_state import realized_group_points
+    rp = realized_group_points(live)
+    realized = {r["team"]: {k: int(r[k]) for k in
+                ("played", "points", "gf", "ga", "gd")}
+                for _, r in rp.iterrows()}
+    # qualification status from the conditioned sim placement distribution:
+    #   p_advance == 1 -> mathematically through; == 0 -> mathematically out.
+    gdf = pd.DataFrame(diag["groups"]).set_index("team")
+    status = {}
+    for t in realized:
+        padv = float(gdf.loc[t, "p_advance"]) if t in gdf.index else 0.0
+        if padv >= 0.9995:
+            status[t] = "qualified"
+        elif padv <= 0.0005:
+            status[t] = "eliminated"
+        else:
+            status[t] = "in_contention"
+    return realized, status
+
+
 def predict(table: pd.DataFrame, diag: dict, *, write: bool = True) -> dict:
     """Assemble + (optionally) persist the full bracket prediction."""
     p_win = table.set_index("team")
     winners, runners, best_thirds, third_group = _modal_qualifiers(diag)
     r32 = _seed_r32(diag, winners, runners, best_thirds, third_group)
     tree = _build_tree(diag, r32)
+    realized, status = _live_status(diag)
 
     # ---- group standings table -------------------------------------------
     gdf = pd.DataFrame(diag["groups"]).copy()
@@ -140,11 +168,18 @@ def predict(table: pd.DataFrame, diag: dict, *, write: bool = True) -> dict:
     gdf["modal_runner_up"] = gdf["group"].map(runners)
     bt_set = set(best_thirds)
     gdf["is_predicted_best_third"] = gdf["team"].isin(bt_set)
+    if realized:    # LIVE: surface already-earned points + qualification status
+        gdf["points_so_far"] = gdf["team"].map(lambda t: realized.get(t, {}).get("points"))
+        gdf["played_so_far"] = gdf["team"].map(lambda t: realized.get(t, {}).get("played"))
+        gdf["gd_so_far"] = gdf["team"].map(lambda t: realized.get(t, {}).get("gd"))
+        gdf["live_status"] = gdf["team"].map(lambda t: status.get(t, ""))
     gdf = gdf.sort_values(["group", "p_advance"], ascending=[True, False])
     if write:
         gcols = ["group", "team", "p_1st", "p_2nd", "p_3rd", "p_4th",
                  "p_advance", "p_best_third", "exp_points",
                  "modal_winner", "modal_runner_up", "is_predicted_best_third"]
+        if realized:
+            gcols += ["points_so_far", "played_so_far", "gd_so_far", "live_status"]
         out = gdf[gcols].copy()
         for c in ("p_1st", "p_2nd", "p_3rd", "p_4th", "p_advance", "p_best_third"):
             out[c] = out[c].round(4)
@@ -185,17 +220,33 @@ def predict(table: pd.DataFrame, diag: dict, *, write: bool = True) -> dict:
     final_match = tree["rounds"]["final"][0]
     sf = tree["rounds"]["sf"]
 
+    live = diag.get("live")
+    live_block = None
+    if live is not None and getattr(live, "any_played", lambda: False)():
+        live_block = {
+            "conditioned": True,
+            "played_matches": int(live.n_played_total),
+            "remaining_group_matches": int(live.n_remaining_total),
+            "last_played_date": live.last_played_date,
+            "qualified": sorted([t for t, s in status.items() if s == "qualified"]),
+            "eliminated": sorted([t for t, s in status.items() if s == "eliminated"]),
+        }
+    as_of = (live.as_of if live is not None else None) or config.WC_ASOF[config.LIVE_YEAR]
+
     payload = {
         "generated_for": "WC2026",
-        "as_of": config.WC_ASOF[config.LIVE_YEAR],
+        "as_of": as_of,
         "n_sims": int(diag["n_sims"]),
         "config": {"host_gamma_frac": HOST_GAMMA_FRAC,
                    "favorite_shrink_alpha": FAVORITE_SHRINK_ALPHA},
-        "method": ("Single most-likely bracket: groups seeded by modal "
-                   "P(1st)/P(2nd) and the 8 highest P(best-third) teams, slotted "
-                   "into the official FIFA bracket; each knockout tie advances the "
-                   "team with the higher conditional win probability (host venue + "
-                   "shootout skill honored)."),
+        "live": live_block,
+        "method": ("Single most-likely bracket conditioned on played group "
+                   "results: already-played matches are locked, remaining group "
+                   "fixtures + knockouts are Monte-Carlo simulated; groups seeded "
+                   "by modal P(1st)/P(2nd) and the 8 highest P(best-third) teams, "
+                   "slotted into the official FIFA bracket; each knockout tie "
+                   "advances the team with the higher conditional win probability "
+                   "(host venue + shootout skill honored)."),
         "groups": gdf.to_dict(orient="records"),
         "qualifiers": qualifiers,
         "knockout": knockout,
@@ -221,13 +272,16 @@ def predict(table: pd.DataFrame, diag: dict, *, write: bool = True) -> dict:
 
 
 def run(n_sims: int = config.N_SIMS_FINAL) -> dict:
-    """Convenience entrypoint: load the live model, run the diag sim, predict."""
+    """Convenience entrypoint: load the live model, run the diag sim, predict.
+
+    Conditions on played WC2026 matches via the dynamic live cutoff."""
     from ..features import build_team_features
     from ..features.build_team_features import tournament_fixture
     from . import train
+    from .live_state import build_live_state
     from .simulate import shootout_rates_from_features
 
-    as_of = config.WC_ASOF[config.LIVE_YEAR]
+    as_of = config.live_as_of()
     model = train.load_model(as_of)
     structure = read_json(config.INTERIM / "wc2026_structure.json")
     if structure:
@@ -239,9 +293,10 @@ def run(n_sims: int = config.N_SIMS_FINAL) -> dict:
         shoot = shootout_rates_from_features(build_team_features.load(as_of))
     except FileNotFoundError:
         shoot = None
+    live = build_live_state(groups, as_of=as_of)
     table, diag = simulate_wc48(model, groups, hosts, n_sims=n_sims,
                                 seed=config.RANDOM_SEED, shootout_rates=shoot,
-                                return_diag=True)
+                                return_diag=True, live=live)
     return predict(table, diag)
 
 

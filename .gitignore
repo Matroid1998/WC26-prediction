@@ -10,6 +10,8 @@ data/raw/**
 !data/raw/manifest.json
 !data/raw/**/*.fixture.json
 !data/raw/fixtures/
+!data/raw/geo/
+!data/raw/geo/*.json
 data/interim/**
 data/processed/*.parquet
 data/processed/*.csv

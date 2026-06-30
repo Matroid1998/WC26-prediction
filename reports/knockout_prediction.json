@@ -1,0 +1,1340 @@
+{
+  "generated_for": "WC2026",
+  "phase": "knockout",
+  "as_of": "2026-06-29",
+  "n_sims": 10000,
+  "method": "REAL FIFA bracket read from the data (16 cross-group R32 ties, official M73-M104 chaining): already-played knockout games are LOCKED (winner advances every sim); the remaining ties are Dixon-Coles Monte-Carlo simulated (host venue + shootout skill). Ratings are shrunk toward a feature prior that now includes in-tournament form/attack/defense/schedule + player threat, so real WC performance moves the knockout prediction.",
+  "group_stage_complete": true,
+  "ko_games_played": 1,
+  "qualifiers": 32,
+  "eliminated_group_stage": [
+    "Cura\u00e7ao",
+    "Czechia",
+    "Haiti",
+    "Iran",
+    "Iraq",
+    "Jordan",
+    "New Zealand",
+    "Panama",
+    "Qatar",
+    "Saudi Arabia",
+    "Scotland",
+    "South Korea",
+    "Tunisia",
+    "Turkey",
+    "Uruguay",
+    "Uzbekistan"
+  ],
+  "predicted_champion": "Brazil",
+  "champion_p_win": 0.1267,
+  "predicted_final": {
+    "team_a": "Spain",
+    "team_b": "Brazil",
+    "favorite": "Brazil",
+    "p_favorite": 0.5261
+  },
+  "predicted_semifinalists": [
+    "Argentina",
+    "Brazil",
+    "France",
+    "Spain"
+  ],
+  "predicted_finalists": [
+    "Spain",
+    "Brazil"
+  ],
+  "path_vs_strength": [
+    {
+      "team": "Argentina",
+      "actual_title_prob": 0.1566,
+      "neutral_title_prob": 0.1852,
+      "draw_dividend": -0.0286,
+      "mean_path_opp_elo": 1930.4,
+      "modal_path": [
+        "R32:Cape Verde",
+        "R16:Australia",
+        "QF:Colombia",
+        "SF:Brazil"
+      ],
+      "own_elo": 2192.6
+    },
+    {
+      "team": "Brazil",
+      "actual_title_prob": 0.1267,
+      "neutral_title_prob": 0.1852,
+      "draw_dividend": -0.0585,
+      "mean_path_opp_elo": 2055.5,
+      "modal_path": [
+        "R32:Japan",
+        "R16:Ivory Coast",
+        "QF:England",
+        "SF:Argentina",
+        "FINAL:Spain"
+      ],
+      "own_elo": 2060.5
+    },
+    {
+      "team": "Spain",
+      "actual_title_prob": 0.1172,
+      "neutral_title_prob": 0.1693,
+      "draw_dividend": -0.0521,
+      "mean_path_opp_elo": 2005.9,
+      "modal_path": [
+        "R32:Austria",
+        "R16:Portugal",
+        "QF:Belgium",
+        "SF:France",
+        "FINAL:Brazil"
+      ],
+      "own_elo": 2164.3
+    },
+    {
+      "team": "France",
+      "actual_title_prob": 0.0673,
+      "neutral_title_prob": 0.1134,
+      "draw_dividend": -0.0461,
+      "mean_path_opp_elo": 1981.9,
+      "modal_path": [
+        "R32:Sweden",
+        "R16:Germany",
+        "QF:Netherlands",
+        "SF:Spain"
+      ],
+      "own_elo": 2146.9
+    },
+    {
+      "team": "England",
+      "actual_title_prob": 0.0668,
+      "neutral_title_prob": 0.1124,
+      "draw_dividend": -0.0456,
+      "mean_path_opp_elo": 1960.6,
+      "modal_path": [
+        "R32:DR Congo",
+        "R16:Mexico",
+        "QF:Brazil"
+      ],
+      "own_elo": 2069.3
+    },
+    {
+      "team": "Colombia",
+      "actual_title_prob": 0.0585,
+      "neutral_title_prob": 0.084,
+      "draw_dividend": -0.0255,
+      "mean_path_opp_elo": 1939.5,
+      "modal_path": [
+        "R32:Ghana",
+        "R16:Switzerland",
+        "QF:Argentina"
+      ],
+      "own_elo": 2059.8
+    },
+    {
+      "team": "Germany",
+      "actual_title_prob": 0.0476,
+      "neutral_title_prob": 0.0809,
+      "draw_dividend": -0.0333,
+      "mean_path_opp_elo": 2010.0,
+      "modal_path": [
+        "R32:Paraguay",
+        "R16:France"
+      ],
+      "own_elo": 1969.6
+    },
+    {
+      "team": "Portugal",
+      "actual_title_prob": 0.0469,
+      "neutral_title_prob": 0.0961,
+      "draw_dividend": -0.0492,
+      "mean_path_opp_elo": 2048.4,
+      "modal_path": [
+        "R32:Croatia",
+        "R16:Spain"
+      ],
+      "own_elo": 2021.2
+    },
+    {
+      "team": "Mexico",
+      "actual_title_prob": 0.0416,
+      "neutral_title_prob": 0.0507,
+      "draw_dividend": -0.0091,
+      "mean_path_opp_elo": 2016.6,
+      "modal_path": [
+        "R32:Ecuador",
+        "R16:England"
+      ],
+      "own_elo": 2009.4
+    },
+    {
+      "team": "Netherlands",
+      "actual_title_prob": 0.0335,
+      "neutral_title_prob": 0.0792,
+      "draw_dividend": -0.0457,
+      "mean_path_opp_elo": 2013.8,
+      "modal_path": [
+        "R32:Morocco",
+        "R16:Canada",
+        "QF:France"
+      ],
+      "own_elo": 2016.1
+    },
+    {
+      "team": "Belgium",
+      "actual_title_prob": 0.0309,
+      "neutral_title_prob": 0.0595,
+      "draw_dividend": -0.0286,
+      "mean_path_opp_elo": 1981.8,
+      "modal_path": [
+        "R32:Senegal",
+        "R16:United States",
+        "QF:Spain"
+      ],
+      "own_elo": 1926.9
+    },
+    {
+      "team": "United States",
+      "actual_title_prob": 0.0298,
+      "neutral_title_prob": 0.029,
+      "draw_dividend": 0.0008,
+      "mean_path_opp_elo": 1790.9,
+      "modal_path": [
+        "R32:Bosnia-Herzegovina",
+        "R16:Belgium"
+      ],
+      "own_elo": 1895.3
+    }
+  ],
+  "ko_readiness": [
+    {
+      "team": "Argentina",
+      "own_elo": 2192.6,
+      "squad_continuity": 0.875,
+      "threat_dispersion": 0.265,
+      "age_std": 4.37,
+      "def_unit_cohesion": 2.0
+    },
+    {
+      "team": "Brazil",
+      "own_elo": 2060.5,
+      "squad_continuity": 0.688,
+      "threat_dispersion": 0.335,
+      "age_std": 4.649,
+      "def_unit_cohesion": 3.0
+    },
+    {
+      "team": "Spain",
+      "own_elo": 2164.3,
+      "squad_continuity": 0.625,
+      "threat_dispersion": 0.463,
+      "age_std": 3.932,
+      "def_unit_cohesion": 3.0
+    },
+    {
+      "team": "France",
+      "own_elo": 2146.9,
+      "squad_continuity": 0.688,
+      "threat_dispersion": 0.323,
+      "age_std": 3.702,
+      "def_unit_cohesion": 1.0
+    },
+    {
+      "team": "England",
+      "own_elo": 2069.3,
+      "squad_continuity": 0.5,
+      "threat_dispersion": 0.28,
+      "age_std": 4.001,
+      "def_unit_cohesion": 4.0
+    },
+    {
+      "team": "Colombia",
+      "own_elo": 2059.8,
+      "squad_continuity": null,
+      "threat_dispersion": 0.428,
+      "age_std": 3.794,
+      "def_unit_cohesion": 1.0
+    },
+    {
+      "team": "Germany",
+      "own_elo": 1969.6,
+      "squad_continuity": 0.562,
+      "threat_dispersion": 0.467,
+      "age_std": 4.683,
+      "def_unit_cohesion": 3.0
+    },
+    {
+      "team": "Portugal",
+      "own_elo": 2021.2,
+      "squad_continuity": 0.812,
+      "threat_dispersion": 0.294,
+      "age_std": 4.263,
+      "def_unit_cohesion": 2.0
+    },
+    {
+      "team": "Mexico",
+      "own_elo": 2009.4,
+      "squad_continuity": 0.75,
+      "threat_dispersion": 0.443,
+      "age_std": 4.568,
+      "def_unit_cohesion": 1.0
+    },
+    {
+      "team": "Netherlands",
+      "own_elo": 2016.1,
+      "squad_continuity": 0.562,
+      "threat_dispersion": 0.41,
+      "age_std": 3.698,
+      "def_unit_cohesion": 3.0
+    },
+    {
+      "team": "Belgium",
+      "own_elo": 1926.9,
+      "squad_continuity": 0.875,
+      "threat_dispersion": 0.353,
+      "age_std": 4.987,
+      "def_unit_cohesion": 2.0
+    },
+    {
+      "team": "United States",
+      "own_elo": 1895.3,
+      "squad_continuity": 0.688,
+      "threat_dispersion": 0.51,
+      "age_std": 3.376,
+      "def_unit_cohesion": 1.0
+    }
+  ],
+  "r32_ties": [
+    {
+      "match": "M73",
+      "team_a": "South Africa",
+      "team_b": "Canada",
+      "p_team_a": 0.0,
+      "p_team_b": 1.0,
+      "favorite": "Canada",
+      "p_favorite": 1.0,
+      "locked": true,
+      "result": "0-1 (Canada advanced)"
+    },
+    {
+      "match": "M74",
+      "team_a": "Germany",
+      "team_b": "Paraguay",
+      "p_team_a": 0.6929,
+      "p_team_b": 0.3071,
+      "favorite": "Germany",
+      "p_favorite": 0.6929,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M75",
+      "team_a": "Netherlands",
+      "team_b": "Morocco",
+      "p_team_a": 0.5322,
+      "p_team_b": 0.4678,
+      "favorite": "Netherlands",
+      "p_favorite": 0.5322,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M76",
+      "team_a": "Brazil",
+      "team_b": "Japan",
+      "p_team_a": 0.6662,
+      "p_team_b": 0.3338,
+      "favorite": "Brazil",
+      "p_favorite": 0.6662,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M77",
+      "team_a": "France",
+      "team_b": "Sweden",
+      "p_team_a": 0.6959,
+      "p_team_b": 0.3041,
+      "favorite": "France",
+      "p_favorite": 0.6959,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M78",
+      "team_a": "Ivory Coast",
+      "team_b": "Norway",
+      "p_team_a": 0.5006,
+      "p_team_b": 0.4994,
+      "favorite": "Ivory Coast",
+      "p_favorite": 0.5006,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M79",
+      "team_a": "Mexico",
+      "team_b": "Ecuador",
+      "p_team_a": 0.6165,
+      "p_team_b": 0.3835,
+      "favorite": "Mexico",
+      "p_favorite": 0.6165,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M80",
+      "team_a": "England",
+      "team_b": "DR Congo",
+      "p_team_a": 0.7547,
+      "p_team_b": 0.2453,
+      "favorite": "England",
+      "p_favorite": 0.7547,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M81",
+      "team_a": "United States",
+      "team_b": "Bosnia-Herzegovina",
+      "p_team_a": 0.7557,
+      "p_team_b": 0.2443,
+      "favorite": "United States",
+      "p_favorite": 0.7557,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M82",
+      "team_a": "Belgium",
+      "team_b": "Senegal",
+      "p_team_a": 0.5691,
+      "p_team_b": 0.4309,
+      "favorite": "Belgium",
+      "p_favorite": 0.5691,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M83",
+      "team_a": "Portugal",
+      "team_b": "Croatia",
+      "p_team_a": 0.6106,
+      "p_team_b": 0.3894,
+      "favorite": "Portugal",
+      "p_favorite": 0.6106,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M84",
+      "team_a": "Spain",
+      "team_b": "Austria",
+      "p_team_a": 0.7682,
+      "p_team_b": 0.2318,
+      "favorite": "Spain",
+      "p_favorite": 0.7682,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M85",
+      "team_a": "Switzerland",
+      "team_b": "Algeria",
+      "p_team_a": 0.5518,
+      "p_team_b": 0.4482,
+      "favorite": "Switzerland",
+      "p_favorite": 0.5518,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M86",
+      "team_a": "Argentina",
+      "team_b": "Cape Verde",
+      "p_team_a": 0.8471,
+      "p_team_b": 0.1529,
+      "favorite": "Argentina",
+      "p_favorite": 0.8471,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M87",
+      "team_a": "Colombia",
+      "team_b": "Ghana",
+      "p_team_a": 0.734,
+      "p_team_b": 0.266,
+      "favorite": "Colombia",
+      "p_favorite": 0.734,
+      "locked": false,
+      "result": null
+    },
+    {
+      "match": "M88",
+      "team_a": "Australia",
+      "team_b": "Egypt",
+      "p_team_a": 0.5686,
+      "p_team_b": 0.4314,
+      "favorite": "Australia",
+      "p_favorite": 0.5686,
+      "locked": false,
+      "result": null
+    }
+  ],
+  "knockout_tree": [
+    {
+      "round": "r32",
+      "label": "Round of 32",
+      "matchups": [
+        {
+          "match": "M73",
+          "team_a": "South Africa",
+          "team_b": "Canada",
+          "favorite": "Canada",
+          "p_favorite": 1.0,
+          "locked": true
+        },
+        {
+          "match": "M74",
+          "team_a": "Germany",
+          "team_b": "Paraguay",
+          "favorite": "Germany",
+          "p_favorite": 0.6819,
+          "locked": false
+        },
+        {
+          "match": "M75",
+          "team_a": "Netherlands",
+          "team_b": "Morocco",
+          "favorite": "Netherlands",
+          "p_favorite": 0.5295,
+          "locked": false
+        },
+        {
+          "match": "M76",
+          "team_a": "Brazil",
+          "team_b": "Japan",
+          "favorite": "Brazil",
+          "p_favorite": 0.6766,
+          "locked": false
+        },
+        {
+          "match": "M77",
+          "team_a": "France",
+          "team_b": "Sweden",
+          "favorite": "France",
+          "p_favorite": 0.6973,
+          "locked": false
+        },
+        {
+          "match": "M78",
+          "team_a": "Ivory Coast",
+          "team_b": "Norway",
+          "favorite": "Ivory Coast",
+          "p_favorite": 0.5087,
+          "locked": false
+        },
+        {
+          "match": "M79",
+          "team_a": "Mexico",
+          "team_b": "Ecuador",
+          "favorite": "Mexico",
+          "p_favorite": 0.614,
+          "locked": false
+        },
+        {
+          "match": "M80",
+          "team_a": "England",
+          "team_b": "DR Congo",
+          "favorite": "England",
+          "p_favorite": 0.7653,
+          "locked": false
+        },
+        {
+          "match": "M81",
+          "team_a": "United States",
+          "team_b": "Bosnia-Herzegovina",
+          "favorite": "United States",
+          "p_favorite": 0.7479,
+          "locked": false
+        },
+        {
+          "match": "M82",
+          "team_a": "Belgium",
+          "team_b": "Senegal",
+          "favorite": "Belgium",
+          "p_favorite": 0.5806,
+          "locked": false
+        },
+        {
+          "match": "M83",
+          "team_a": "Portugal",
+          "team_b": "Croatia",
+          "favorite": "Portugal",
+          "p_favorite": 0.6112,
+          "locked": false
+        },
+        {
+          "match": "M84",
+          "team_a": "Spain",
+          "team_b": "Austria",
+          "favorite": "Spain",
+          "p_favorite": 0.7654,
+          "locked": false
+        },
+        {
+          "match": "M85",
+          "team_a": "Switzerland",
+          "team_b": "Algeria",
+          "favorite": "Switzerland",
+          "p_favorite": 0.5549,
+          "locked": false
+        },
+        {
+          "match": "M86",
+          "team_a": "Argentina",
+          "team_b": "Cape Verde",
+          "favorite": "Argentina",
+          "p_favorite": 0.8444,
+          "locked": false
+        },
+        {
+          "match": "M87",
+          "team_a": "Colombia",
+          "team_b": "Ghana",
+          "favorite": "Colombia",
+          "p_favorite": 0.7356,
+          "locked": false
+        },
+        {
+          "match": "M88",
+          "team_a": "Australia",
+          "team_b": "Egypt",
+          "favorite": "Australia",
+          "p_favorite": 0.5705,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "round": "r16",
+      "label": "Round of 16",
+      "matchups": [
+        {
+          "match": "M89",
+          "team_a": "Germany",
+          "team_b": "France",
+          "favorite": "France",
+          "p_favorite": 0.5431,
+          "locked": false
+        },
+        {
+          "match": "M90",
+          "team_a": "Canada",
+          "team_b": "Netherlands",
+          "favorite": "Netherlands",
+          "p_favorite": 0.577,
+          "locked": false
+        },
+        {
+          "match": "M91",
+          "team_a": "Brazil",
+          "team_b": "Ivory Coast",
+          "favorite": "Brazil",
+          "p_favorite": 0.7479,
+          "locked": false
+        },
+        {
+          "match": "M92",
+          "team_a": "Mexico",
+          "team_b": "England",
+          "favorite": "England",
+          "p_favorite": 0.5363,
+          "locked": false
+        },
+        {
+          "match": "M93",
+          "team_a": "Portugal",
+          "team_b": "Spain",
+          "favorite": "Spain",
+          "p_favorite": 0.5764,
+          "locked": false
+        },
+        {
+          "match": "M94",
+          "team_a": "United States",
+          "team_b": "Belgium",
+          "favorite": "Belgium",
+          "p_favorite": 0.5251,
+          "locked": false
+        },
+        {
+          "match": "M95",
+          "team_a": "Argentina",
+          "team_b": "Australia",
+          "favorite": "Argentina",
+          "p_favorite": 0.6913,
+          "locked": false
+        },
+        {
+          "match": "M96",
+          "team_a": "Switzerland",
+          "team_b": "Colombia",
+          "favorite": "Colombia",
+          "p_favorite": 0.6269,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "round": "qf",
+      "label": "Quarter-finals",
+      "matchups": [
+        {
+          "match": "M97",
+          "team_a": "France",
+          "team_b": "Netherlands",
+          "favorite": "France",
+          "p_favorite": 0.5544,
+          "locked": false
+        },
+        {
+          "match": "M98",
+          "team_a": "Spain",
+          "team_b": "Belgium",
+          "favorite": "Spain",
+          "p_favorite": 0.6415,
+          "locked": false
+        },
+        {
+          "match": "M99",
+          "team_a": "Brazil",
+          "team_b": "England",
+          "favorite": "Brazil",
+          "p_favorite": 0.5783,
+          "locked": false
+        },
+        {
+          "match": "M100",
+          "team_a": "Argentina",
+          "team_b": "Colombia",
+          "favorite": "Argentina",
+          "p_favorite": 0.6041,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "round": "sf",
+      "label": "Semi-finals",
+      "matchups": [
+        {
+          "match": "M101",
+          "team_a": "France",
+          "team_b": "Spain",
+          "favorite": "Spain",
+          "p_favorite": 0.5657,
+          "locked": false
+        },
+        {
+          "match": "M102",
+          "team_a": "Brazil",
+          "team_b": "Argentina",
+          "favorite": "Brazil",
+          "p_favorite": 0.5033,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "round": "final",
+      "label": "Final",
+      "matchups": [
+        {
+          "match": "M104",
+          "team_a": "Spain",
+          "team_b": "Brazil",
+          "favorite": "Brazil",
+          "p_favorite": 0.5261,
+          "locked": false
+        }
+      ]
+    }
+  ],
+  "advancement": [
+    {
+      "team": "Argentina",
+      "group": "J",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.8471,
+      "p_qf": 0.6022,
+      "p_sf": 0.4127,
+      "p_final": 0.2458,
+      "p_win": 0.1566,
+      "eliminated": false
+    },
+    {
+      "team": "Brazil",
+      "group": "C",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.6662,
+      "p_qf": 0.5056,
+      "p_sf": 0.322,
+      "p_final": 0.2011,
+      "p_win": 0.1267,
+      "eliminated": false
+    },
+    {
+      "team": "Spain",
+      "group": "H",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.7682,
+      "p_qf": 0.4764,
+      "p_sf": 0.3244,
+      "p_final": 0.2088,
+      "p_win": 0.1172,
+      "eliminated": false
+    },
+    {
+      "team": "France",
+      "group": "I",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.6959,
+      "p_qf": 0.4146,
+      "p_sf": 0.2476,
+      "p_final": 0.1339,
+      "p_win": 0.0673,
+      "eliminated": false
+    },
+    {
+      "team": "England",
+      "group": "L",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.7547,
+      "p_qf": 0.4338,
+      "p_sf": 0.2324,
+      "p_final": 0.1256,
+      "p_win": 0.0668,
+      "eliminated": false
+    },
+    {
+      "team": "Colombia",
+      "group": "K",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.734,
+      "p_qf": 0.4695,
+      "p_sf": 0.2302,
+      "p_final": 0.1131,
+      "p_win": 0.0585,
+      "eliminated": false
+    },
+    {
+      "team": "Germany",
+      "group": "E",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.6929,
+      "p_qf": 0.364,
+      "p_sf": 0.2046,
+      "p_final": 0.104,
+      "p_win": 0.0476,
+      "eliminated": false
+    },
+    {
+      "team": "Portugal",
+      "group": "K",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.6106,
+      "p_qf": 0.2911,
+      "p_sf": 0.1741,
+      "p_final": 0.0966,
+      "p_win": 0.0469,
+      "eliminated": false
+    },
+    {
+      "team": "Mexico",
+      "group": "A",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.6165,
+      "p_qf": 0.3289,
+      "p_sf": 0.1655,
+      "p_final": 0.0828,
+      "p_win": 0.0416,
+      "eliminated": false
+    },
+    {
+      "team": "Netherlands",
+      "group": "F",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.5322,
+      "p_qf": 0.3071,
+      "p_sf": 0.1589,
+      "p_final": 0.0747,
+      "p_win": 0.0335,
+      "eliminated": false
+    },
+    {
+      "team": "Belgium",
+      "group": "G",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.5691,
+      "p_qf": 0.3323,
+      "p_sf": 0.145,
+      "p_final": 0.0721,
+      "p_win": 0.0309,
+      "eliminated": false
+    },
+    {
+      "team": "United States",
+      "group": "D",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.7557,
+      "p_qf": 0.388,
+      "p_sf": 0.1574,
+      "p_final": 0.0738,
+      "p_win": 0.0298,
+      "eliminated": false
+    },
+    {
+      "team": "Canada",
+      "group": "B",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 1.0,
+      "p_qf": 0.4463,
+      "p_sf": 0.1899,
+      "p_final": 0.077,
+      "p_win": 0.028,
+      "eliminated": false
+    },
+    {
+      "team": "Morocco",
+      "group": "C",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.4678,
+      "p_qf": 0.2466,
+      "p_sf": 0.1168,
+      "p_final": 0.0524,
+      "p_win": 0.0236,
+      "eliminated": false
+    },
+    {
+      "team": "Japan",
+      "group": "F",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.3338,
+      "p_qf": 0.1994,
+      "p_sf": 0.0931,
+      "p_final": 0.0412,
+      "p_win": 0.02,
+      "eliminated": false
+    },
+    {
+      "team": "Australia",
+      "group": "D",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.5686,
+      "p_qf": 0.2111,
+      "p_sf": 0.1002,
+      "p_final": 0.0374,
+      "p_win": 0.0153,
+      "eliminated": false
+    },
+    {
+      "team": "Switzerland",
+      "group": "B",
+      "role": "W",
+      "p_r32": 1.0,
+      "p_r16": 0.5518,
+      "p_qf": 0.2474,
+      "p_sf": 0.0912,
+      "p_final": 0.0349,
+      "p_win": 0.0141,
+      "eliminated": false
+    },
+    {
+      "team": "Senegal",
+      "group": "I",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.4309,
+      "p_qf": 0.2178,
+      "p_sf": 0.0782,
+      "p_final": 0.0319,
+      "p_win": 0.0126,
+      "eliminated": false
+    },
+    {
+      "team": "Ecuador",
+      "group": "E",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.3835,
+      "p_qf": 0.172,
+      "p_sf": 0.0704,
+      "p_final": 0.0283,
+      "p_win": 0.0118,
+      "eliminated": false
+    },
+    {
+      "team": "Croatia",
+      "group": "L",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.3894,
+      "p_qf": 0.1486,
+      "p_sf": 0.0751,
+      "p_final": 0.0318,
+      "p_win": 0.0117,
+      "eliminated": false
+    },
+    {
+      "team": "Algeria",
+      "group": "J",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.4482,
+      "p_qf": 0.1836,
+      "p_sf": 0.0664,
+      "p_final": 0.0229,
+      "p_win": 0.0067,
+      "eliminated": false
+    },
+    {
+      "team": "Norway",
+      "group": "I",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.4994,
+      "p_qf": 0.1426,
+      "p_sf": 0.0503,
+      "p_final": 0.0173,
+      "p_win": 0.0063,
+      "eliminated": false
+    },
+    {
+      "team": "Egypt",
+      "group": "G",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.4314,
+      "p_qf": 0.1383,
+      "p_sf": 0.0594,
+      "p_final": 0.0187,
+      "p_win": 0.006,
+      "eliminated": false
+    },
+    {
+      "team": "Ivory Coast",
+      "group": "E",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.5006,
+      "p_qf": 0.1524,
+      "p_sf": 0.0493,
+      "p_final": 0.017,
+      "p_win": 0.0055,
+      "eliminated": false
+    },
+    {
+      "team": "Paraguay",
+      "group": "D",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.3071,
+      "p_qf": 0.1066,
+      "p_sf": 0.0393,
+      "p_final": 0.0143,
+      "p_win": 0.0045,
+      "eliminated": false
+    },
+    {
+      "team": "Sweden",
+      "group": "F",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.3041,
+      "p_qf": 0.1148,
+      "p_sf": 0.0429,
+      "p_final": 0.0136,
+      "p_win": 0.0039,
+      "eliminated": false
+    },
+    {
+      "team": "Austria",
+      "group": "J",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.2318,
+      "p_qf": 0.0839,
+      "p_sf": 0.0344,
+      "p_final": 0.0121,
+      "p_win": 0.0032,
+      "eliminated": false
+    },
+    {
+      "team": "Ghana",
+      "group": "L",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.266,
+      "p_qf": 0.0995,
+      "p_sf": 0.0262,
+      "p_final": 0.0066,
+      "p_win": 0.0014,
+      "eliminated": false
+    },
+    {
+      "team": "DR Congo",
+      "group": "K",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.2453,
+      "p_qf": 0.0653,
+      "p_sf": 0.017,
+      "p_final": 0.0051,
+      "p_win": 0.0014,
+      "eliminated": false
+    },
+    {
+      "team": "Bosnia-Herzegovina",
+      "group": "B",
+      "role": "T",
+      "p_r32": 1.0,
+      "p_r16": 0.2443,
+      "p_qf": 0.0619,
+      "p_sf": 0.0114,
+      "p_final": 0.003,
+      "p_win": 0.0005,
+      "eliminated": false
+    },
+    {
+      "team": "Cape Verde",
+      "group": "H",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.1529,
+      "p_qf": 0.0484,
+      "p_sf": 0.0137,
+      "p_final": 0.0022,
+      "p_win": 0.0001,
+      "eliminated": false
+    },
+    {
+      "team": "South Africa",
+      "group": "A",
+      "role": "RU",
+      "p_r32": 1.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": false
+    },
+    {
+      "team": "Cura\u00e7ao",
+      "group": "E",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Czechia",
+      "group": "A",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Haiti",
+      "group": "C",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Iran",
+      "group": "G",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Iraq",
+      "group": "I",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Jordan",
+      "group": "J",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "New Zealand",
+      "group": "G",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Panama",
+      "group": "L",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Qatar",
+      "group": "B",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Saudi Arabia",
+      "group": "H",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Scotland",
+      "group": "C",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "South Korea",
+      "group": "A",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Tunisia",
+      "group": "F",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Turkey",
+      "group": "D",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Uruguay",
+      "group": "H",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    },
+    {
+      "team": "Uzbekistan",
+      "group": "K",
+      "role": "",
+      "p_r32": 0.0,
+      "p_r16": 0.0,
+      "p_qf": 0.0,
+      "p_sf": 0.0,
+      "p_final": 0.0,
+      "p_win": 0.0,
+      "eliminated": true
+    }
+  ]
+}

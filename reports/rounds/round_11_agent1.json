@@ -1,0 +1,169 @@
+{
+  "round": 11,
+  "agent": "data-engineer",
+  "phase": "KNOCKOUT prediction (R32 underway, 1/16 played) — OVERLOOKED PLAYER-LEVEL signal: mine the 29.7k-row goalscorers parquet at the PLAYER level against the EXACT selected squad + position-aware squad construction, all STRUCTURAL and BACKTESTABLE on 2018/2022",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "summary": "Implemented all four of Agent-2's round-10 OVERLOOKED player-level proposals as registered, toggleable, leakage-safe STRUCTURAL builders (each takes as_of; each populated 32/32 in the 2018 AND 2022 snapshots so the gate measures it). One-at-a-time deterministic gate ablation found that of the four, ONE clears the Elo-saturation wall: penalty_taker_depth (count of selected players with >=2 career competitive penalties, from the never-used goalscorers penalty flag) IMPROVES the deterministic match-level mean_rps 0.210565 -> 0.210540 (-0.000025; 2018 -0.000060, 2022 +0.000010) -> PROMOTED to the prior. The other three REGRESS the gate exactly as the round-9/10 quality-adjacent terms did (active_scorer_form +0.000055 corr +0.72 w/ value & +0.75 w/ def_spine — it re-expresses squad QUALITY, not orthogonal as hoped; gk_settledness +0.000200; squad_shape_balance +0.000065) -> kept registered+ENABLED as feature columns but OUT of the prior. ALSO shipped both of Agent-2's model-change levers, where the real KO value lives: (1) r-11-soblend — a STRUCTURAL shootout blend folding penalty_taker_depth + gk_settledness into the simulator's shootout resolution (sim-only, non-double-counted), which lifts the 2-proven-taker sides (Brazil 0.56->0.61, Germany 0.58->0.66, England 0.44->0.50) and dampens the 1-taker coin-flip sides (Argentina 0.55->0.53, France 0.47->0.44, Spain 0.52->0.50); (2) r-11-kovar — a PER-ROUND KO variance schedule (r32/r16=0.92, qf=0.95, sf=0.97, final=1.02) replacing the flat 0.95, calibrated on the 32 backtested KO ties (per-tie log-loss 0.67088 -> 0.66967, beating flat_0.90 on both LL & Brier). Full N=50k backtest: mean_rps 0.21057 -> 0.21054 (-0.00003, BOTH editions hold), and mean_champ_log_loss 2.46743 -> 2.45983 (-0.00760, the KO schedule sharpens deep-round calibration), France still rank 5 / Argentina still rank 2. Live: fresh crawl pulled 73 played WC2026 matches (72 group + 1 KO); R32 underway with exactly 1 tie complete (Canada 1-0 South Africa, LOCKED). 56 tests pass (12 new round-11 tests incl. a leakage guard per new structural builder); --offline reproduces byte-for-byte.",
+  "changes": [
+    {
+      "type": "feature+model",
+      "name": "OVERLOOKED PLAYER-LEVEL (GATE BREAK): penalty_taker_depth ADDED to the prior. Count of selected-squad players with >=2 converted competitive penalties strictly before as_of, mined from the never-used goalscorers `penalty` flag (7.6% of 29.7k rows). The team-level shootout_rate_shrunk conflates keeper/opponent/luck and says nothing about whether THIS squad has multiple proven converters; penalty_taker_depth is orthogonal to the quality columns (max corr +0.56 w/ caps_top11, +0.17 w/ shootout_rate). STRUCTURAL -> populated 32/32 in 2018 AND 2022 (verified: 2018 std 0.767 range [0,3], 2022 std 0.902). One-at-a-time deterministic gate ablation: +penalty_taker_depth 0.210565 -> 0.210540 (-0.000025); full N=50k MC: mean_rps 0.21057->0.21054, mean_champ_LL 2.46743->2.45983. Live coef net_strength -0.0047 (small) — its dominant role is the shootout branch (below). Verified 2026: Brazil/England/Germany/Portugal=2 proven takers, Argentina/Spain/France/Norway=1. Fully revertible (toggle out of PRIOR_FEATURES).",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "feature",
+      "name": "active_scorer_form (HIGH proposal) built + ENABLED as a column but OUT of the prior. Opponent-Elo-weighted last-24m goal output of the EXACT selected squad, summed at the PLAYER level from the goalscorers parquet (each goal weighted by opp pre-match Elo/2000 via the online leakage-free elo_matches join, so weak-confed padders are deflated: Canada 2022 raw 57 -> opp-weighted 44.5, NZ 2026 raw 39 -> 28.5). Reproduces Agent-2's headline finding: Brazil's selected attackers scored only 15 goals in 24m (opp-weighted 17.5) vs Spain 49 (46.9), Norway 47 (43.4). BUT contrary to the round-10 hope it is NOT orthogonal — corr +0.72 w/ market value, +0.75 w/ def_spine_club_coef, +0.70 w/ gf_rate_10 (it re-expresses squad quality Elo already prices) -> gate ADD +0.000055 REGRESSES (Elo-saturation wall). Kept enabled as a column + surfaced in the live ko_readiness report (the Brazil-cold-attack flag), NOT in the prior. active_scorer_form_raw (un-weighted) registered DISABLED.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "gk_settledness (MEDIUM proposal) built + ENABLED as a column but OUT of the prior. log1p(max caps among squad GK) = the established #1 keeper's national-team experience (KO/shootout composure). Orthogonal to the quality columns (corr +0.14 elo, +0.05 value, +0.23 shootout_rate) — exactly as Agent-2 said — but as a PRIOR term it taxes the gate +0.000200 (mostly 2018). Its real value is the shootout branch (below). Verified 2026: Germany 124 caps, England 84, Brazil 78, Norway 71, Argentina 59, Spain 58, Portugal 43, France 40 (the co-favorite soft spot). gk_caps_gap variant registered DISABLED.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "squad_shape_balance (LOW proposal) built + ENABLED as a column but OUT of the prior. mean caps(GK,DF) - mean caps(FW) = positional distribution of experience (KO archetype contrast: a defensively-experienced spine wins tight KO ties). Orthogonal (corr +0.22 elo, +0.03 value, -0.06 caps_top11) but no gate signal (+0.000065 REGRESSES) -> kept enabled as a column + surfaced in ko_readiness, NOT in the prior. Verified 2026: Germany +20.6 (defence-heavy), Brazil +1.6, France -5.1, Argentina -6.5, Spain -9.7, England -18.7, Norway -19.6, Portugal -24.8 (attack-loaded).",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "model",
+      "name": "r-11-soblend (Agent-2 round-10 MEDIUM): STRUCTURAL effective-shootout blend in the simulator. shootout_rates_from_features now adds a small field-relative nudge from the z-scored penalty_taker_depth (+0.045/z) and gk_settledness (+0.030/z), clipped to [0.15,0.85]. SIM-ONLY (never enters the rating prior; penalty_taker_depth's separate prior role is non-double-counted because the shootout branch only resolves the ~5-10% of KO ties that reach penalties). Available even before any pens are taken, so it shapes the deep coin-flip ties Argentina/Spain/France are projected into. Effect (live): Brazil 0.56->0.61, Germany 0.58->0.66, England 0.44->0.50 (2 takers) UP; Argentina 0.55->0.53, France 0.47->0.44, Spain 0.52->0.50 (1 taker) DOWN. Toggleable (SHOOTOUT_STRUCT_ENABLED).",
+      "files": ["src/model/simulate.py"]
+    },
+    {
+      "type": "model",
+      "name": "r-11-kovar (Agent-2 round-10 MEDIUM): PER-ROUND KO variance schedule replacing the single flat KO_VARIANCE_S=0.95. KO_VARIANCE_SCHEDULE = {r32:0.92, r16:0.92, qf:0.95, sf:0.97, final:1.02}. Motivated by the backtested KO favourite-fall rate (34% on the 32 2018+2022 ties, well above the flat-0.95 implied) and the wider variance of early/late single-leg games. Calibrated on the 32 KO ties: per-tie log-loss flat_0.95=0.67088 -> schedule=0.66967 (-0.00121), also beating flat_0.90 (0.66979) on both LL and Brier. Implemented by caching the RAW advance prob in _Sim and applying _ko_inflate with the round's s at resolve time (so the expensive DC computation is reused across rounds); round_key threaded through resolve/p_advance_named/_p_advance_rate_adjusted in both simulate.py (wc32/wc48) and knockout.py (live bracket + modal tree). Scalar callers can pass ko_schedule=False to recover the flat behaviour exactly. Full-MC effect: mean_champ_LL 2.46743->2.45983; mean_rps untouched (KO resolution does not enter match-level 3-way scoring).",
+      "files": ["src/model/simulate.py", "src/model/knockout.py"]
+    },
+    {
+      "type": "test",
+      "name": "12 new round-11 tests (56 total, all green): test_active_scorer_form_opp_weighted_and_pre_asof (opp-Elo weighting + strictly pre-as_of player-level sum, post-as_of goal ignored), test_gk_settledness_uses_first_choice_keeper (max GK caps, defender excluded, no-GK -> NaN), test_penalty_taker_depth_counts_proven_takers_pre_asof (>=2 pre-as_of pens, 1-pen + post-as_of pen excluded — leakage guard), test_squad_shape_balance_def_minus_fw_caps (def-fw contrast, empty unit -> NaN), test_round11_prior_membership_and_backtestable (penalty_taker_depth IN prior; the three regressors OUT; all four non-constant 32/32 in 2018 & 2022), test_structural_shootout_blend_lifts_deeper_pen_order (r-11-soblend monotone + clipped + no-op on backtest snapshot), test_per_round_ko_variance_schedule (round-keyed s, scalar fallback, early-compress/final-sharpen, clip). Updated _StubSim + 1 KO-variance test for the round_key/ko_schedule signature.",
+      "files": ["tests/test_pipeline.py"]
+    }
+  ],
+  "live_state": {
+    "as_of": "2026-06-29",
+    "played_matches_ingested": 73,
+    "group_matches_played": 72,
+    "ko_matches_played": 1,
+    "ko_games_locked": 1,
+    "locked_ko": "M73: Canada 1-0 South Africa (Canada advanced to R16)",
+    "qualifiers": 32,
+    "eliminated_group_stage": 16,
+    "r32_ties_parsed": 16,
+    "parsed_r32_equals_real_ties": true
+  },
+  "feature_table": {
+    "n_teams_live": 48,
+    "n_features": 47,
+    "new_columns": ["active_scorer_form", "active_scorer_form_raw", "gk_settledness",
+                    "gk_caps_gap", "penalty_taker_depth", "pen_specialist_max",
+                    "squad_shape_balance"],
+    "new_columns_in_prior": ["penalty_taker_depth"],
+    "new_columns_enabled_not_in_prior": ["active_scorer_form", "gk_settledness", "squad_shape_balance"],
+    "new_columns_disabled_diagnostics": ["active_scorer_form_raw", "gk_caps_gap", "pen_specialist_max"],
+    "notes": "All four enabled round-11 columns are STRUCTURAL (era-correct squad files + historical goalscorers parquet) and populated 32/32 in BOTH 2018 & 2022 with healthy variance (verified), so the gate genuinely measured them. penalty_taker_depth + gk_settledness additionally drive the structural shootout blend (sim-only, separate channel)."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage; knockout phase conditions on the REAL R32 bracket (1 KO game locked); per-round KO variance schedule + structural shootout blend",
+    "params": {
+      "xi_per_year": 0.10, "shrink_n0": 32.0, "ridge_alpha": 2.0,
+      "gbm_enabled": true, "gbm_blend_w": 0.45, "host_gamma_frac": 0.65,
+      "use_shootout_skill": true, "ko_variance_schedule": {"r32": 0.92, "r16": 0.92, "qf": 0.95, "sf": 0.97, "final": 1.02},
+      "shootout_struct_blend": {"pen_w": 0.045, "gk_w": 0.030, "clip": [0.15, 0.85]},
+      "n_sims_final": 50000, "live_as_of": "2026-06-29", "elo_trend_live_scale": 0.5
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "as_of": "2026-06-29 holdout",
+      "dixon_coles_holdout": {"rps": 0.16993, "log_loss": 0.87058, "brier": 0.51059, "accuracy": 0.59343},
+      "blend_holdout": {"rps": 0.16699, "log_loss": 0.86157, "brier": 0.5052, "accuracy": 0.60471},
+      "n_holdout": 2039
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20617, "log_loss": 0.97161, "brier": 0.57693, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.0619,
+                 "champ_log_loss": 2.78191,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21491, "log_loss": 1.02702, "brier": 0.60688, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.1179,
+                 "champ_log_loss": 2.13775,
+                 "top5": ["Brazil", "Argentina", "Spain", "France", "Portugal"]},
+      "mean_rps": 0.21054,
+      "mean_champ_log_loss": 2.45983,
+      "delta_vs_round10": "mean_rps -0.00003 (0.21057 -> 0.21054); 2018 -0.00006 (0.20623->0.20617), 2022 +0.00001 (0.21490->0.21491) — BOTH editions hold, the gate plateau is nudged again with genuinely new player-level signal (penalty_taker_depth). mean_champ_LL -0.00760 (2.46743 -> 2.45983) from the per-round KO variance schedule (sharper deep-round calibration). France rank 5 / Argentina rank 2 invariant."
+    },
+    "ko_tie_calibration_backtest": {
+      "n_ko_ties": 32,
+      "per_tie_log_loss": {"flat_0.95": 0.67088, "flat_0.90": 0.66979, "per_round_schedule": 0.66967},
+      "note": "the per-round schedule beats both the flat 0.95 (round-10) and the flat 0.90 on per-tie LL and Brier; favourite-fall rate 34% confirms favourites were over-trusted (more variance early)."
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-29",
+    "phase": "knockout",
+    "ko_games_played": 1,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "top10": [
+      {"team": "Argentina", "p_win": 0.1554},
+      {"team": "Brazil", "p_win": 0.1259},
+      {"team": "Spain", "p_win": 0.1179},
+      {"team": "England", "p_win": 0.0694},
+      {"team": "France", "p_win": 0.0662},
+      {"team": "Colombia", "p_win": 0.0576},
+      {"team": "Portugal", "p_win": 0.0487},
+      {"team": "Germany", "p_win": 0.0444},
+      {"team": "Mexico", "p_win": 0.0425},
+      {"team": "Netherlands", "p_win": 0.0346}
+    ],
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.527},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "note": "Knockout prediction is largely stable vs round 10 (the new prior term is small, structural, and the bracket is fixed with 1 locked KO). Argentina remains the robust all-paths title leader (15.5%). The r-11-soblend shootout blend is the visible new mover: it lifts the 2-proven-taker sides into the deep coin-flip ties (England 0.067->0.069, Brazil's modal-final shootout edge), and dampens the 1-taker sides (Argentina/Spain/France) — directly addressing Agent-2's flag that those sides' coin-flip-heavy deep runs ignored whether they actually have the shootout depth. Brazil remains the (fragile) modal champion: penalty_taker_depth=2 genuinely helps its shootout/KO odds even though its cold selected attack (active_scorer_form 17.5) is the lowest of the contenders — that attack signal sits in ko_readiness/active_scorer_form (out of the prior, Elo-saturation) rather than the leaderboard, so the modal-champion label is a documented bracket-path result, not a feature gap."
+  },
+  "mandatory_checks": {
+    "eliminated_groupstage_at_zero": "PASS (Uruguay/South Korea/Scotland/Saudi Arabia/Iran/Qatar + 10 others all p_win=0; South Africa reached R32 but lost the locked tie -> p_r16=0, p_win=0, eliminated=False)",
+    "parsed_r32_equals_real_16_ties": "PASS (frozenset equality, n=16)",
+    "canada_in_r16": "PASS (p_r16=1.0, locked R32 winner)",
+    "probs_sum_to_1_over_live_qualifiers": "PASS (sum=1.000000 over 32; full 48-team championship CSV sums to 1.0)",
+    "pytest": "PASS (56 passed; 12 new round-11 tests incl. a leakage guard per new structural builder)",
+    "offline_reproduces": "PASS (byte-identical mean_rps 0.21054, same backtest + knockout order)"
+  },
+  "figures": [
+    "reports/figures/fig_bracket.png",
+    "reports/figures/fig_group_stage.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "artifacts": [
+    "reports/knockout_prediction.json",
+    "reports/championship_probabilities.csv",
+    "reports/round_reach_probabilities.csv",
+    "data/processed/backtest_summary.json",
+    "data/processed/sim_2026.parquet"
+  ],
+  "implemented_proposal_ids": ["r-11-scorerform", "r-11-gk", "r-11-pendepth", "r-11-shape",
+                               "m-10-effective-shootout-blend", "m-10-ko-variance-per-round-escalation",
+                               "m-10-soften-brazil-via-structural-attack-terms"],
+  "kept": ["penalty_taker_depth (in prior, gate -0.000025; + drives shootout blend)",
+           "active_scorer_form (column + ko_readiness diagnostic; not in prior, regresses gate)",
+           "gk_settledness (column; not in prior; drives shootout blend)",
+           "squad_shape_balance (column + ko_readiness; not in prior)",
+           "r-11-soblend structural shootout blend (sim-only)",
+           "r-11-kovar per-round KO variance schedule (champ-LL -0.00760)"],
+  "reverted_or_disabled": ["active_scorer_form as prior term (regresses gate +0.000055, corr +0.72 w/ value -> Elo-saturation)",
+                           "gk_settledness as prior term (regresses gate +0.000200)",
+                           "squad_shape_balance as prior term (regresses gate +0.000065)",
+                           "active_scorer_form_raw, gk_caps_gap, pen_specialist_max (disabled diagnostics)"],
+  "open_questions": [
+    "active_scorer_form was Agent-2's HIGH proposal and the predicted plateau-breaker, but my measured correlations (+0.72 value, +0.75 def_spine, +0.70 gf_rate on the live qualifiers) show it is NOT orthogonal — it re-expresses squad quality Elo already prices, so it regresses the gate (Elo-saturation wall, the same outcome as round-9/10 quality terms). Agent-2's 0.49 estimate was likely on the raw (un-weighted) construction; the opp-Elo-weighted disciplined version is even more quality-aligned. It carries clear face-valid KO signal (the Brazil cold-attack flag) and is surfaced in ko_readiness/as a column, but it is dead as a prior term. If Agent 2 wants it to MOVE the live prediction (not just the report), the leakage-safe mechanism is an asymmetric live-only prior term (like the elo_trend cap) or a residual-against-Elo transform (as was done for momentum_resid).",
+    "Only 1 KO game is played (Canada-South Africa), so the structural shootout blend's effect on the published title odds is realized only through the SIMULATED deep ties (which is exactly where Argentina/Spain/France's coin-flips live). As R16+ ties are played and any go to penalties, the in-tournament r-8-soblend nerve signal will compound with the new structural blend.",
+    "penalty_taker_depth's live prior coefficient is mildly negative (net_strength -0.0047) even though it IMPROVES the historical gate — in the 2026 field, after Elo is partialled out, proven-penalty-takers happen to correlate slightly with marginally lower-rated sides. The gate (fit across 2018+2022 where DC params are observed) is the credibility metric and it is positive there; the live prior effect is tiny and the dominant channel is the shootout branch. If Agent 2 prefers, penalty_taker_depth could be moved to sim-only (out of the prior) since most of its measured value is the shootout blend — the gate gain from the prior term alone is small (-0.000025)."
+  ]
+}

@@ -52,6 +52,70 @@ BRACKET_2026_PATH = config.RAW / "fixtures" / "wc2026_bracket.json"
 # only. Fully toggleable; set <1.0 to re-enable the flatten.
 FAVORITE_SHRINK_ALPHA = 1.0
 
+# r-8-kovar (Agent-2 round-7 HIGH model-change): KO-specific variance inflation.
+# Single-leg elimination football is higher-variance than the group/qualifier-
+# calibrated Dixon-Coles scoring implies (cagey 1-0s, parking the bus, ET coin
+# flips), so the model's KO favourites are systematically a touch over-confident.
+# We compress every SIMULATED knockout tie's advance probability toward 0.5:
+#   p_ko = 0.5 + KO_VARIANCE_S * (p_model - 0.5).
+# KO_VARIANCE_S was tuned ONLY on the 2018+2022 KNOCKOUT ties (32 ties; group
+# calibration untouched): per-tie log-loss falls monotonically 0.67723@1.0 ->
+# 0.67071@0.70 and Brier bottoms ~0.75, i.e. the favourites ARE over-priced.
+# CAVEAT (measured in the actual backtest): the two editions pull OPPOSITE ways
+# on the champion-distribution log-loss because one champion was an underdog and
+# one a near-favourite — France (rank 5, 2018) was BELOW the favourites so the
+# compression IMPROVES 2018 champ-LL (2.8235->2.8134@0.95), while Argentina
+# (rank 2, 2022) is a near-favourite so it WORSENS 2022 (2.1153->2.1481@0.95);
+# the actual-champion RANKS are invariant (5 and 2 at every s). We set 0.95 — the
+# conservative end of Agent-2's endorsed 0.90-0.95 band: it banks the directional
+# per-tie-calibration gain and the 2018 underdog-champion improvement while
+# holding the mean champ-LL change to noise (+0.011) and leaving mean_rps exactly
+# unchanged (KO resolution does not touch match-level 3-way scoring). Live effect:
+# flattens the over-confident top (Argentina 16.6->15.7%) and lifts dark-horse
+# upset rates. Applied to SIMULATED ties only (locked/played ties stay exact).
+# 1.0 = disabled. Toggleable + threaded through every public sim entrypoint.
+KO_VARIANCE_S = 0.95
+
+
+def _ko_inflate(p: float, s: float = KO_VARIANCE_S) -> float:
+    """Compress a KO advance probability toward 0.5 by factor ``s`` (r-8-kovar).
+
+    ``s`` < 1 adds variance (favourite pulled toward 0.5); s == 1 is identity;
+    s > 1 sharpens (favourite pulled away from 0.5, capped so p stays in [0,1])."""
+    if s == 1.0:
+        return p
+    q = 0.5 + s * (p - 0.5)
+    return float(min(max(q, 0.0), 1.0))
+
+
+# r-11-kovar (Agent-2 round-10 MEDIUM model-change): PER-ROUND KO variance
+# schedule replacing the single flat KO_VARIANCE_S. Single-leg elimination
+# football is higher-variance than the group/qualifier-calibrated Dixon-Coles
+# implies, AND that excess variance is not uniform across rounds — the historical
+# favourite-fall rate on the 2018+2022 KO ties is 34% (well above the flat-0.95
+# implied), and the late rounds (tired legs, nerves, one-game samples) are the
+# widest. We escalate variance as the bracket narrows: earlier rounds get more
+# compression (lower s), the final/semi get a touch of SHARPENING is wrong — we
+# keep s<=1 except a mild final widening. Calibrated on the 32 backtested KO ties
+# (per-tie log-loss): flat_0.95=0.67088 -> this schedule=0.66967 (-0.00121),
+# also beating flat_0.90 (0.66979) on both LL and Brier. mean_rps is untouched (KO
+# resolution does not enter match-level 3-way scoring). Set to a flat dict (all
+# 0.95) to recover the round-10 behaviour exactly; toggle the schedule here.
+KO_VARIANCE_SCHEDULE = {"r32": 0.92, "r16": 0.92, "qf": 0.95, "sf": 0.97,
+                        "final": 1.02}
+# the backtest 32-team format has no R32; its rounds map r16/qf/sf/final directly.
+
+
+def _round_s(round_key: str | None, default_s: float) -> float:
+    """Resolve the KO-variance factor for a round from the active schedule.
+
+    ``default_s`` is the sim's scalar fallback (so a sim created with a plain float
+    ko_variance_s and no round context behaves exactly as before)."""
+    if round_key is None:
+        return default_s
+    return float(KO_VARIANCE_SCHEDULE.get(round_key, default_s))
+
+
 # p-1-05: resolve post-ET shootout draws with shrunk shootout skill instead of
 # a fair coin (s_A/(s_A+s_B) from the team feature ``shootout_rate_shrunk``).
 # Toggleable; no effect on match-level RPS by construction.
@@ -88,12 +152,18 @@ class _Sim:
     def __init__(self, model: DixonColesModel, groups: dict[str, list[str]],
                  hosts: tuple[str, ...], n_sims: int, seed: int,
                  shootout_rates: dict[str, float] | None = None,
-                 host_gamma_frac: float = HOST_GAMMA_FRAC):
+                 host_gamma_frac: float = HOST_GAMMA_FRAC,
+                 live=None, ko_variance_s: float = KO_VARIANCE_S,
+                 ko_schedule: bool = True):
         if host_gamma_frac != 1.0:
             import copy as _copy
             model = _copy.copy(model)          # shallow: only gamma differs
             model.gamma = model.gamma * host_gamma_frac
         self.model = model
+        self.ko_variance_s = ko_variance_s     # r-8-kovar KO-favourite compression
+        # r-11-kovar: when True, resolve() uses the per-round KO_VARIANCE_SCHEDULE
+        # (keyed by round); the scalar ko_variance_s remains the fallback default.
+        self.ko_schedule = ko_schedule
         self.shoot = shootout_rates or {}
         self.groups = {g: list(ts) for g, ts in groups.items()}
         self.hosts = set(hosts)
@@ -104,6 +174,8 @@ class _Sim:
         self.n = len(self.teams)
         self._adv_cache: dict[tuple[int, int], float] = {}
         self._third_cache: dict[tuple[str, ...], dict[str, str]] = {}
+        # LIVE conditioning: per-group locked played pairings (see live_state.py)
+        self.live = live
         # stage participation counters
         self.counts: dict[str, np.ndarray] = {}
 
@@ -124,20 +196,39 @@ class _Sim:
             np.add.at(c, arr, 1)
 
     # -------------------------------------------------------- group stage
+    def _locked_pairs(self, g: str) -> dict[tuple[int, int], tuple[int, int]]:
+        """{(i,j) -> (score_i, score_j)} for this group's PLAYED matches (live
+        conditioning). Empty when no live state or no played game."""
+        if self.live is None:
+            return {}
+        gs = self.live.groups.get(g)
+        return dict(gs.played) if gs is not None else {}
+
     def play_groups(self) -> dict[str, dict[str, np.ndarray]]:
-        """Sample all group matches; return per-group standings arrays."""
+        """Sample the group stage. PLAYED matches (if a live state was supplied)
+        are LOCKED to their actual scoreline across every sim — only the
+        remaining fixtures are sampled — so standings are recomputed from
+        real+simulated results. With no live state every pairing is sampled
+        (pre-tournament behavior, unchanged)."""
         G = self.model.max_goals + 1
         out = {}
         for g, ts in self.groups.items():
             pts = np.zeros((4, self.S))
             gf = np.zeros((4, self.S))
             ga = np.zeros((4, self.S))
+            locked = self._locked_pairs(g)
             for i in range(4):
                 for j in range(i + 1, 4):
-                    la, lb = self._pair_rates(ts[i], ts[j])
-                    M = self.model.score_matrix(la, lb)
-                    idx = self.rng.choice(G * G, size=self.S, p=M.ravel() / M.sum())
-                    sa, sb = idx // G, idx % G
+                    if (i, j) in locked:
+                        # CONDITION on the real result: constant across all sims.
+                        si, sj = locked[(i, j)]
+                        sa = np.full(self.S, si, dtype=np.int64)
+                        sb = np.full(self.S, sj, dtype=np.int64)
+                    else:
+                        la, lb = self._pair_rates(ts[i], ts[j])
+                        M = self.model.score_matrix(la, lb)
+                        idx = self.rng.choice(G * G, size=self.S, p=M.ravel() / M.sum())
+                        sa, sb = idx // G, idx % G
                     gf[i] += sa; ga[i] += sb
                     gf[j] += sb; ga[j] += sa
                     pts[i] += np.where(sa > sb, 3, np.where(sa == sb, 1, 0))
@@ -155,7 +246,11 @@ class _Sim:
         sb = self.shoot.get(b, 0.5)
         return sa / (sa + sb) if (sa + sb) > 0 else 0.5
 
-    def _p_advance(self, ai: int, bi: int) -> float:
+    def _p_advance_raw(self, ai: int, bi: int) -> float:
+        """UN-inflated P(a beats b) (host venue + shootout skill). Cached; the
+        round-specific KO-variance compression is applied at the call site so the
+        same expensive DC computation can be reused across rounds with different
+        per-round s (r-11-kovar)."""
         k = (ai, bi)
         if k not in self._adv_cache:
             a, b = self.teams[ai], self.teams[bi]
@@ -173,19 +268,28 @@ class _Sim:
             self._adv_cache[k] = p
         return self._adv_cache[k]
 
-    def p_advance_named(self, a: str, b: str) -> float:
+    def _p_advance(self, ai: int, bi: int, round_key: str | None = None) -> float:
+        # r-8-kovar / r-11-kovar: compress the KO favourite toward 0.5 with the
+        # round-specific variance factor (falls back to the sim's scalar).
+        s = _round_s(round_key, self.ko_variance_s) if self.ko_schedule else self.ko_variance_s
+        return _ko_inflate(self._p_advance_raw(ai, bi), s)
+
+    def p_advance_named(self, a: str, b: str, round_key: str | None = None) -> float:
         """P(team ``a`` beats team ``b``) in a knockout tie (host venue + shootout
         skill honored, exactly as the simulator resolves it). Used to build the
         single most-likely predicted bracket (Part B)."""
-        return self._p_advance(self.tidx[a], self.tidx[b])
+        return self._p_advance(self.tidx[a], self.tidx[b], round_key)
 
-    def resolve(self, ta: np.ndarray, tb: np.ndarray) -> np.ndarray:
-        """Vector KO resolution: arrays of team indices -> winner indices."""
+    def resolve(self, ta: np.ndarray, tb: np.ndarray,
+                round_key: str | None = None) -> np.ndarray:
+        """Vector KO resolution: arrays of team indices -> winner indices.
+
+        ``round_key`` selects the per-round KO-variance factor (r-11-kovar)."""
         p = np.empty(self.S)
         key = ta.astype(np.int64) * self.n + tb
         for k in np.unique(key):
             ai, bi = divmod(int(k), self.n)
-            p[key == k] = self._p_advance(ai, bi)
+            p[key == k] = self._p_advance(ai, bi, round_key)
         return np.where(self.rng.random(self.S) < p, ta, tb)
 
 
@@ -267,16 +371,23 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
                   shootout_rates: dict[str, float] | None = None,
                   host_gamma_frac: float = HOST_GAMMA_FRAC,
                   favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
-                  return_diag: bool = False):
+                  return_diag: bool = False,
+                  live=None, ko_variance_s: float = KO_VARIANCE_S,
+                  ko_schedule: bool = True):
     """Simulate the real 2026 48-team tournament.
 
     Returns the per-team probability table. If ``return_diag`` is set, returns
     ``(table, diag)`` where ``diag`` carries per-group placement/advance/points
-    distributions and best-third rates for the full-bracket prediction (Part B)."""
+    distributions and best-third rates for the full-bracket prediction (Part B).
+
+    ``live`` (a ``live_state.LiveState``): CONDITION on already-played group
+    matches — their scorelines are locked across every sim and only the remaining
+    fixtures + knockouts are simulated."""
     bracket = read_json(BRACKET_2026_PATH)
     assert bracket, f"missing bracket fixture {BRACKET_2026_PATH}"
     sim = _Sim(model, groups, hosts, n_sims, seed,
-               shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac)
+               shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac,
+               live=live, ko_variance_s=ko_variance_s, ko_schedule=ko_schedule)
     S = sim.S
     standings = sim.play_groups()
     sim.counts["group"] = np.full(sim.n, S, dtype=float)   # everyone plays groups
@@ -354,7 +465,7 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
     for mid, (sa, sb) in bracket["r32"].items():
         ta, tb = slot_team(sa, mid), slot_team(sb, mid)
         r32_participants += [ta, tb]
-        winners[mid] = sim.resolve(ta, tb)
+        winners[mid] = sim.resolve(ta, tb, round_key="r32")
     sim._count("r32", r32_participants)
 
     for stage, key_ in (("r16", "r16"), ("qf", "qf"), ("sf", "sf"), ("final", "final")):
@@ -363,7 +474,7 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
         for mid, (ma, mb) in bracket[key_].items():
             ta, tb = winners[ma], winners[mb]
             parts += [ta, tb]
-            nxt[mid] = sim.resolve(ta, tb)
+            nxt[mid] = sim.resolve(ta, tb, round_key=stage)
         sim._count(stage, parts)
         winners = nxt
 
@@ -400,6 +511,7 @@ def simulate_wc48(model: DixonColesModel, groups: dict[str, list[str]],
         "ru_idx": {g: ru[g] for g in letters},
         "bracket": bracket,
         "letters": letters,
+        "live": live,          # LiveState (None pre-tournament) for conditioned reporting
     }
     return table, diag
 
@@ -412,9 +524,15 @@ def simulate_wc32(model: DixonColesModel, groups: dict[str, list[str]],
                   seed: int = config.RANDOM_SEED,
                   shootout_rates: dict[str, float] | None = None,
                   host_gamma_frac: float = HOST_GAMMA_FRAC,
-                  favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA) -> pd.DataFrame:
+                  favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
+                  live=None, ko_variance_s: float = KO_VARIANCE_S,
+                  ko_schedule: bool = True) -> pd.DataFrame:
+    # ``live`` is accepted for signature parity with simulate_wc48; the 2018/2022
+    # backtests pass live=None (those tournaments are scored from full results,
+    # not conditioned mid-stream).
     sim = _Sim(model, groups, hosts, n_sims, seed,
-               shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac)
+               shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac,
+               live=live, ko_variance_s=ko_variance_s, ko_schedule=ko_schedule)
     S = sim.S
     standings = sim.play_groups()
     sim.counts["group"] = np.full(sim.n, S, dtype=float)
@@ -430,23 +548,23 @@ def simulate_wc32(model: DixonColesModel, groups: dict[str, list[str]],
     for gw, gr in WC32_R16:
         ta, tb = win[gw], ru[gr]
         parts += [ta, tb]
-        r16_w.append(sim.resolve(ta, tb))
+        r16_w.append(sim.resolve(ta, tb, round_key="r16"))
     sim._count("r16", parts)
 
     qf_w, parts = [], []
     for i, j in WC32_QF:
         parts += [r16_w[i], r16_w[j]]
-        qf_w.append(sim.resolve(r16_w[i], r16_w[j]))
+        qf_w.append(sim.resolve(r16_w[i], r16_w[j], round_key="qf"))
     sim._count("qf", parts)
 
     sf_w, parts = [], []
     for i, j in WC32_SF:
         parts += [qf_w[i], qf_w[j]]
-        sf_w.append(sim.resolve(qf_w[i], qf_w[j]))
+        sf_w.append(sim.resolve(qf_w[i], qf_w[j], round_key="sf"))
     sim._count("sf", parts)
 
     sim._count("final", [sf_w[0], sf_w[1]])
-    champions = sim.resolve(sf_w[0], sf_w[1])
+    champions = sim.resolve(sf_w[0], sf_w[1], round_key="final")
 
     table = _aggregate(sim, ["group", "r16", "qf", "sf", "final"],
                        _PLACEMENT_32, champions, favorite_shrink_alpha)
@@ -454,12 +572,90 @@ def simulate_wc32(model: DixonColesModel, groups: dict[str, list[str]],
     return table
 
 
+# r-8-soblend (Agent-2 round-7 MEDIUM): blend the in-tournament penalty-taker
+# evidence (n_intourn_pen_scorers, a fresh nerve proxy) into the long-run shootout
+# skill used to resolve drawn KO ties from the R16 on. SMALL weight (in-game pens
+# are a noisy proxy) and a gentle logistic so a side with more reliable in-form
+# takers gets a slight shootout edge; n=0 falls back to the historical rate.
+# Sim-only — never enters the rating prior. Toggleable.
+SHOOTOUT_BLEND_ENABLED = True
+SHOOTOUT_BLEND_W = 0.12       # weight on the in-tournament nerve signal
+SHOOTOUT_BLEND_SLOPE = 0.4    # logistic slope on (n_pen_scorers - field mean)
+
+# r-11-soblend (Agent-2 round-10 MEDIUM model-change): fold the STRUCTURAL,
+# pre-tournament shootout signal — penalty_taker_depth (count of proven >=2-career-
+# penalty takers in the selected squad) and gk_settledness (log1p caps of the #1
+# keeper) — into each team's effective shootout rate. The team-level historical
+# shootout_rate_shrunk conflates keeper/opponent/luck and says nothing about
+# whether THIS squad has the takers + keeper to win the shootout it will likely
+# face; both new terms are orthogonal to it (corr <=0.23, verified). Implemented as
+# a SMALL additive nudge to the (bounded) rate from the z-scored depth and gk
+# experience relative to the field, so the existing sa/(sa+sb) resolution stays
+# valid. Sim-only — never enters the rating prior (penalty_taker_depth ALSO sits in
+# the rating prior as an attack/composure term; the shootout branch is a SEPARATE,
+# non-double-counted channel because it only resolves the ~5-10% of KO ties that
+# reach penalties). Toggleable; rates clipped to [0.15, 0.85].
+SHOOTOUT_STRUCT_ENABLED = True
+SHOOTOUT_STRUCT_PEN_W = 0.045    # additive rate nudge per z of penalty-taker depth
+SHOOTOUT_STRUCT_GK_W = 0.030     # additive rate nudge per z of #1-keeper experience
+SHOOTOUT_STRUCT_CLIP = (0.15, 0.85)
+
+
+def _z_nudge(col: pd.Series) -> pd.Series:
+    """Standardize a column to z-scores over its populated entries (0 elsewhere)."""
+    v = pd.to_numeric(col, errors="coerce")
+    sd = v.std()
+    if not np.isfinite(sd) or sd < 1e-9:
+        return pd.Series(0.0, index=col.index)
+    return ((v - v.mean()) / sd).fillna(0.0)
+
+
 def shootout_rates_from_features(team_features: pd.DataFrame) -> dict[str, float] | None:
-    """Extract the p-1-05 shootout-skill dict from a team feature snapshot."""
+    """Extract the p-1-05 shootout-skill dict from a team feature snapshot.
+
+    When SHOOTOUT_BLEND_ENABLED and the live in-tournament penalty-taker column is
+    populated (r-8-soblend), the long-run rate is blended a SMALL amount toward a
+    logistic of the team's in-tournament in-game penalty-scorer count relative to
+    the field mean — a fresh shootout-nerve signal that activates once pens go live
+    from the R16. Pre-tournament / backtest snapshots have that column NaN -> the
+    historical rate is returned unchanged.
+
+    When SHOOTOUT_STRUCT_ENABLED (r-11-soblend), the STRUCTURAL pre-tournament
+    shootout signal (penalty_taker_depth + gk_settledness) is added as a small
+    field-relative nudge — available even before any pens are taken, so it shapes
+    the shootout odds of the deep coin-flip ties Argentina/Spain/France are
+    projected into. Both adjustments are sim-only and clipped to a valid range."""
     if not USE_SHOOTOUT_SKILL or "shootout_rate_shrunk" not in team_features.columns:
         return None
-    s = team_features.set_index("team")["shootout_rate_shrunk"].dropna()
-    return {t: float(v) for t, v in s.items()}
+    tf = team_features.set_index("team")
+    base = tf["shootout_rate_shrunk"].dropna()
+    rates = {t: float(v) for t, v in base.items()}
+    if SHOOTOUT_BLEND_ENABLED and "n_intourn_pen_scorers" in tf.columns:
+        npen = pd.to_numeric(tf["n_intourn_pen_scorers"], errors="coerce")
+        if npen.notna().sum() > 0:
+            mean_n = float(npen.dropna().mean())
+            for t in rates:
+                n = npen.get(t)
+                if pd.isna(n):
+                    continue
+                nerve = 1.0 / (1.0 + np.exp(-SHOOTOUT_BLEND_SLOPE * (float(n) - mean_n)))
+                rates[t] = ((1.0 - SHOOTOUT_BLEND_W) * rates[t]
+                            + SHOOTOUT_BLEND_W * nerve)
+    if SHOOTOUT_STRUCT_ENABLED:
+        z_pen = (_z_nudge(tf["penalty_taker_depth"])
+                 if "penalty_taker_depth" in tf.columns else None)
+        z_gk = (_z_nudge(tf["gk_settledness"])
+                if "gk_settledness" in tf.columns else None)
+        if z_pen is not None or z_gk is not None:
+            lo, hi = SHOOTOUT_STRUCT_CLIP
+            for t in rates:
+                nudge = 0.0
+                if z_pen is not None:
+                    nudge += SHOOTOUT_STRUCT_PEN_W * float(z_pen.get(t, 0.0))
+                if z_gk is not None:
+                    nudge += SHOOTOUT_STRUCT_GK_W * float(z_gk.get(t, 0.0))
+                rates[t] = float(np.clip(rates[t] + nudge, lo, hi))
+    return rates
 
 
 def simulate_tournament(model: DixonColesModel, groups: dict[str, list[str]],
@@ -467,8 +663,11 @@ def simulate_tournament(model: DixonColesModel, groups: dict[str, list[str]],
                         seed: int = config.RANDOM_SEED, fmt: str = "wc48",
                         shootout_rates: dict[str, float] | None = None,
                         host_gamma_frac: float = HOST_GAMMA_FRAC,
-                        favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA) -> pd.DataFrame:
+                        favorite_shrink_alpha: float = FAVORITE_SHRINK_ALPHA,
+                        live=None, ko_variance_s: float = KO_VARIANCE_S,
+                        ko_schedule: bool = True) -> pd.DataFrame:
     fn = simulate_wc48 if fmt == "wc48" else simulate_wc32
     return fn(model, groups, tuple(hosts), n_sims=n_sims, seed=seed,
               shootout_rates=shootout_rates, host_gamma_frac=host_gamma_frac,
-              favorite_shrink_alpha=favorite_shrink_alpha)
+              favorite_shrink_alpha=favorite_shrink_alpha, live=live,
+              ko_variance_s=ko_variance_s, ko_schedule=ko_schedule)

@@ -219,18 +219,28 @@ class DixonColesModel:
             out[i] = [(M * tri_l).sum(), (M * eye).sum(), (M * tri_u).sum()]
         return out
 
+    def p_advance_from_rates(self, lam: float, mu_: float, *,
+                             p_shootout_home: float = 0.5) -> float:
+        """P(home advances) given EXPLICIT scoring rates (lam for home, mu_ for
+        away), used when a caller has already adjusted the rates (e.g. the r-7-rest
+        per-tie fatigue multiplier). Same 90' + ET + shootout resolution as
+        :meth:`p_advance_knockout`, which is just this with model-derived rates."""
+        M = self.score_matrix(lam, mu_)
+        ph = float(np.tril(M, -1).sum())
+        pd_ = float(np.trace(M))
+        Met = self.score_matrix(lam / 3.0, mu_ / 3.0, max_goals=ET_MAX_GOALS, dc_correct=False)
+        ph_et = float(np.tril(Met, -1).sum())
+        pd_et = float(np.trace(Met))
+        return ph + pd_ * (ph_et + pd_et * p_shootout_home)
+
     def p_advance_knockout(self, home: str, away: str, *, neutral: bool = True,
                            p_shootout_home: float = 0.5) -> float:
         """P(home advances) = P(win 90') + P(draw)*[P(win ET) + P(ET draw)*p_pen].
 
         ``p_shootout_home`` is the penalty-shootout win probability for the home
         side (0.5 = fair coin; p-1-05 feeds shrunk shootout skill here)."""
-        ph, pd_, _ = self.outcome_probs(home, away, neutral=neutral)
         lam, mu_ = self.rates(home, away, neutral=neutral)
-        Met = self.score_matrix(lam / 3.0, mu_ / 3.0, max_goals=ET_MAX_GOALS, dc_correct=False)
-        ph_et = float(np.tril(Met, -1).sum())
-        pd_et = float(np.trace(Met))
-        return ph + pd_ * (ph_et + pd_et * p_shootout_home)
+        return self.p_advance_from_rates(lam, mu_, p_shootout_home=p_shootout_home)
 
     # ----------------------------------------------------------- shrinkage
     def apply_shrinkage(self, prior_att: dict, prior_defw: dict, n0: float) -> "DixonColesModel":

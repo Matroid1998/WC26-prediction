@@ -215,7 +215,238 @@ def fig_bracket() -> str | None:
     return _save(fig, "fig_bracket.png")
 
 
+def fig_knockout() -> str | None:
+    """The REAL 2026 knockout tree R32 -> Final from knockout_prediction.json.
+
+    Laid out from the OFFICIAL FIFA match chaining in
+    ``data/raw/fixtures/wc2026_bracket.json`` (M73-M104). The 2026 bracket has
+    *non-adjacent* feeders (e.g. M90 = winner M73 vs winner M75, skipping M74),
+    so every match is positioned at the vertical midpoint of its two ACTUAL
+    feeder matches and connectors are drawn to those real feeders — no crossed
+    lines, no mislabelled ties. Two-sided: the M101 half-bracket on the left and
+    the M102 half-bracket on the right converge on the centred Final. Each tie
+    shows both teams (favourite bold) and the favourite's win %; the played
+    (LOCKED) tie is marked."""
+    import json
+    kp_path = config.REPORTS / "knockout_prediction.json"
+    br_path = config.RAW / "fixtures" / "wc2026_bracket.json"
+    if not kp_path.exists() or not br_path.exists():
+        return None
+    kp = json.loads(kp_path.read_text(encoding="utf-8"))
+    br = json.loads(br_path.read_text(encoding="utf-8"))
+
+    # match-id -> {team_a, team_b, favorite, p_favorite, locked}
+    minfo: dict[str, dict] = {}
+    for r in kp.get("knockout_tree", []):
+        for m in r["matchups"]:
+            minfo[m["match"]] = m
+    if not minfo:
+        return None
+    # match-id -> [feeder match ids] (r32 are leaves, absent here)
+    children: dict[str, list[str]] = {}
+    for key in ("r16", "qf", "sf", "final"):
+        for mid, feed in br.get(key, {}).items():
+            children[mid] = list(feed)
+    rkeys = ("r32", "r16", "qf", "sf", "final")
+    round_of = {mid: i for i, key in enumerate(rkeys) for mid in br.get(key, {})}
+    root = next(iter(br["final"]))                       # 'M104'
+    lc, rc = children[root]                              # M101 (left), M102 (right)
+
+    fav_color, und_color, champ_color, lock_color = "#2e6e4e", "#999999", "#b8860b", "#b23a48"
+    # column x by round; left side grows R32->SF, right side mirrors
+    L_X = {0: 0.0, 1: 2.6, 2: 5.2, 3: 7.8}
+    R_X = {0: 21.0, 1: 18.4, 2: 15.8, 3: 13.2}
+    CX = 10.5
+    half_w = 2.4                                         # label half-reach for connectors
+
+    ypos: dict[str, float] = {}
+
+    def assign(mid: str, counter: list[int]) -> float:
+        """In-order traversal: each R32 leaf gets the next y; parent = mean(children)."""
+        ch = children.get(mid)
+        if not ch:                                       # R32 leaf
+            y = counter[0] + 0.5
+            counter[0] += 1
+            ypos[mid] = y
+            return y
+        ys = [assign(c, counter) for c in ch]
+        y = sum(ys) / len(ys)
+        ypos[mid] = y
+        return y
+
+    assign(lc, [0])                                      # left half leaves 0..7
+    assign(rc, [0])                                      # right half leaves 0..7
+    ypos[root] = (ypos[lc] + ypos[rc]) / 2               # Final centred between the two SFs
+
+    fig, ax = plt.subplots(figsize=(22, 12))
+    ax.axis("off")
+
+    def draw(mid: str, side: str) -> None:
+        ri = round_of[mid]
+        x = (L_X if side == "L" else R_X)[ri]
+        y = ypos[mid]
+        m = minfo.get(mid, {})
+        a, b = m.get("team_a", "?"), m.get("team_b", "?")
+        fav, p, locked = m.get("favorite"), m.get("p_favorite", 0.0), m.get("locked", False)
+        ha = "left" if side == "L" else "right"
+        for k, team in enumerate((a, b)):
+            ty = y + (0.22 if k == 0 else -0.22)
+            is_fav = team == fav
+            ax.text(x, ty, team, ha=ha, va="center",
+                    fontsize=9 if is_fav else 8,
+                    fontweight="bold" if is_fav else "normal",
+                    color=(lock_color if locked and is_fav else
+                           (fav_color if is_fav else und_color)))
+        lbl = "LOCK" if locked else f"{p:.0%}"
+        dx = half_w if side == "L" else -half_w
+        ax.text(x + dx, y, lbl, ha=("right" if side == "L" else "left"),
+                va="center", fontsize=7.5, style="italic",
+                color=lock_color if locked else fav_color)
+        # elbow connectors to the ACTUAL feeder matches
+        for c in children.get(mid, []):
+            cx = (L_X if side == "L" else R_X)[round_of[c]]
+            cy = ypos[c]
+            c_edge = cx + (half_w if side == "L" else -half_w)
+            xm = (c_edge + x) / 2
+            ax.plot([c_edge, xm, xm, x], [cy, cy, y, y],
+                    color="#cfcfcf", lw=0.8, zorder=0)
+            draw(c, side)
+
+    draw(lc, "L")
+    draw(rc, "R")
+
+    # round headers
+    for ri, name in [(0, "R32"), (1, "R16"), (2, "QF"), (3, "SF")]:
+        ax.text(L_X[ri], 8.8, name, ha="left", va="bottom", fontsize=11,
+                fontweight="bold", color="#444")
+        ax.text(R_X[ri], 8.8, name, ha="right", va="bottom", fontsize=11,
+                fontweight="bold", color="#444")
+    ax.text(CX, 8.8, "FINAL", ha="center", va="bottom", fontsize=11,
+            fontweight="bold", color="#444")
+
+    # centre: Final + champion (connect the two SF nodes to the final)
+    fin = minfo.get(root, kp.get("predicted_final", {}))
+    champ = kp.get("predicted_champion", fin.get("favorite", "?"))
+    yf = ypos[root]
+    for sf_mid, side in ((lc, "L"), (rc, "R")):
+        edge = (L_X if side == "L" else R_X)[3] + (half_w if side == "L" else -half_w)
+        xm = (edge + CX) / 2
+        ax.plot([edge, xm, xm, CX], [ypos[sf_mid], ypos[sf_mid], yf, yf],
+                color="#cfcfcf", lw=0.8, zorder=0)
+    fa, fb, ffav = fin.get("team_a"), fin.get("team_b"), fin.get("favorite")
+    ax.text(CX, yf + 0.30, fa, ha="center", va="center", fontsize=10,
+            fontweight="bold" if ffav == fa else "normal",
+            color=fav_color if ffav == fa else und_color)
+    ax.text(CX, yf, "vs", ha="center", va="center", fontsize=8, color="#777")
+    ax.text(CX, yf - 0.30, fb, ha="center", va="center", fontsize=10,
+            fontweight="bold" if ffav == fb else "normal",
+            color=fav_color if ffav == fb else und_color)
+    cpw = kp.get("champion_p_win", fin.get("p_favorite", 0.0))
+    ax.text(CX, yf - 1.7, f"CHAMPION\n{champ}\n{cpw:.1%}", ha="center", va="center",
+            fontsize=13, fontweight="bold", color=champ_color,
+            bbox=dict(boxstyle="round,pad=0.5", fc="#fff8e1", ec=champ_color, lw=2))
+
+    sfs = ", ".join(kp.get("predicted_semifinalists", []))
+    locked_ties = [m["match"] + " " + m["team_a"] + "-" + m["team_b"]
+                   for m in minfo.values() if m.get("locked")]
+    lock_note = ("; ".join(locked_ties) + " LOCKED (played)") if locked_ties else "no ties played yet"
+    ffav_p = fin.get("p_favorite", 0.0)
+    ax.set_title(
+        f"WC2026 knockout bracket (conditioned, as_of {kp.get('as_of')}) — "
+        f"champion {champ}; final {fa} vs {fb} (fav {ffav} {ffav_p:.0%})\n"
+        f"modal semi-finalists: {sfs}   ·   per-tie = favourite's win %   ·   {lock_note}",
+        fontsize=12)
+    ax.set_xlim(-1.0, 22.5)
+    ax.set_ylim(-1.2, 9.6)
+    return _save(fig, "fig_knockout.png")
+
+
+def fig_path_vs_strength() -> str | None:
+    """r-8-pathdecomp: actual title prob vs neutral-path (strength-only) title
+    prob for the top contenders — exposes how much of each lead is the DRAW."""
+    import json
+    path = config.REPORTS / "knockout_prediction.json"
+    if not path.exists():
+        return None
+    kp = json.loads(path.read_text(encoding="utf-8"))
+    pvs = kp.get("path_vs_strength")
+    if not pvs:
+        return None
+    df = pd.DataFrame(pvs).iloc[::-1]
+    y = np.arange(len(df))
+    fig, ax = plt.subplots(figsize=(10, 7))
+    ax.barh(y - 0.2, df["neutral_title_prob"] * 100, height=0.38,
+            color="#9ecae1", label="neutral path (strength only)")
+    ax.barh(y + 0.2, df["actual_title_prob"] * 100, height=0.38,
+            color="#1f6f8b", label="actual (real bracket)")
+    for i, r in enumerate(df.itertuples()):
+        ax.text(max(r.actual_title_prob, r.neutral_title_prob) * 100 + 0.2, i,
+                f"{'+' if r.draw_dividend >= 0 else ''}{r.draw_dividend*100:.1f} pt",
+                va="center", fontsize=7.5,
+                color="#2e6e4e" if r.draw_dividend >= 0 else "#b23a48")
+    ax.set_yticks(y, df["team"])
+    ax.set_xlabel("championship probability (%)")
+    ax.set_title("Strength vs draw: actual title odds vs a neutral (field-median) path\n"
+                 "label = draw dividend (actual − neutral); negative = harder-than-average path")
+    ax.legend(loc="lower right", fontsize=9)
+    return _save(fig, "fig_path_vs_strength.png")
+
+
+def fig_geography_fatigue(as_of: str) -> str | None:
+    """Round 13: the OVERLOOKED geography-of-fatigue block for the live qualifiers —
+    host-league acclimatization (squad players in MLS/Liga MX, the live-prior nudge
+    signal) + high-altitude WC2026 match exposure (Mexico City 2240m / Guadalajara
+    1566m, the simulator-multiplier signal). Two physiology dimensions the model
+    ignored until round 13."""
+    import json
+    from ..features import build_team_features
+    try:
+        tf = build_team_features.load(as_of).set_index("team")
+    except FileNotFoundError:
+        return None
+    path = config.REPORTS / "knockout_prediction.json"
+    if not path.exists():
+        return None
+    kp = json.loads(path.read_text(encoding="utf-8"))
+    live = [r["team"] for r in kp["advancement"] if not r["eliminated"]]
+    hl = pd.to_numeric(tf.get("host_league_acclim"), errors="coerce")
+    al = pd.to_numeric(tf.get("altitude_exposure"), errors="coerce")
+    if hl is None or al is None:
+        return None
+    df = pd.DataFrame({"team": live,
+                       "host_league": [float(hl.get(t, 0) or 0) for t in live],
+                       "altitude": [float(al.get(t, 0) or 0) for t in live]})
+    # show the teams that carry ANY geography signal, sorted by host-league count
+    df = df[(df["host_league"] > 0) | (df["altitude"] > 0)].sort_values(
+        "host_league").reset_index(drop=True)
+    if not len(df):
+        return None
+    hosts = set(config.HOST_NATIONS_2026)
+    y = np.arange(len(df))
+    fig, axes = plt.subplots(1, 2, figsize=(12, max(4, 0.42 * len(df))))
+    colors = ["#b23a48" if t in hosts else "#1f6f8b" for t in df["team"]]
+    axes[0].barh(y, df["host_league"], color=colors)
+    axes[0].set_yticks(y, df["team"], fontsize=8)
+    axes[0].set_xlabel("squad players in host league (MLS / Liga MX)")
+    axes[0].set_title("Host-league acclimatization\n(red = host: gets host_gamma, "
+                      "excluded from the live nudge)", fontsize=9)
+    axes[1].barh(y, df["altitude"], color="#7a5195")
+    axes[1].set_yticks(y, df["team"], fontsize=8)
+    axes[1].set_xlabel("WC2026 matches played at >=1500m")
+    axes[1].set_title("High-altitude exposure\n(Mexico City 2240m / Guadalajara 1566m)",
+                      fontsize=9)
+    fig.suptitle("Round 13 overlooked factor: geography of fatigue (live qualifiers)",
+                 fontsize=11)
+    return _save(fig, "fig_geography_fatigue.png")
+
+
 def make_all(sim_table: pd.DataFrame, as_of: str) -> list[str]:
+    import json as _json
+    # in the knockout phase the real bracket figure replaces the (group-phase)
+    # fig_bracket; otherwise fall back to the pre-knockout predicted bracket.
+    ko_path = config.REPORTS / "knockout_prediction.json"
+    is_knockout = ko_path.exists() and _json.loads(
+        ko_path.read_text(encoding="utf-8")).get("phase") == "knockout"
     figs = [
         fig_champ_probs(sim_table),
         fig_feature_effects(as_of),
@@ -223,7 +454,9 @@ def make_all(sim_table: pd.DataFrame, as_of: str) -> list[str]:
         fig_calibration(),
         fig_elo_timeline(),
         fig_feature_corr(as_of),
-        fig_bracket(),
+        fig_knockout() if is_knockout else fig_bracket(),
+        fig_path_vs_strength() if is_knockout else None,
+        fig_geography_fatigue(as_of) if is_knockout else None,
     ]
     done = [f for f in figs if f]
     print(f"[plots] wrote {len(done)} figures to {FIG}")

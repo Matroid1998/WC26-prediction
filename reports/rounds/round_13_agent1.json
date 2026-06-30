@@ -1,0 +1,197 @@
+{
+  "round": 13,
+  "agent": "data-engineer",
+  "phase": "KNOCKOUT prediction (R32 underway, 1/16 played) — OVERLOOKED GEOGRAPHY-OF-FATIGUE: WHERE matches are physically played (travel km, altitude, time-zone shift, host-league acclimatization), all built from results_raw city+country (100% covered since 1998) + era-correct squad files",
+  "timestamp": "2026-06-29T00:00:00+00:00",
+  "summary": "Implemented all four of Agent-2's round-12 OVERLOOKED geography-of-fatigue proposals as registered, toggleable, leakage-safe builders (venue_travel_load, circadian_shift, host_league_acclim, altitude_exposure/altitude_disadvantage), each taking as_of. Built two static geography lookups shipped under data/raw/geo/ (offline-reproducible, no geocoding-API dead-link risk): country_centroids.json (228 venue countries) for the STRUCTURAL backtest analog (trailing-24m inter-country away travel / longitude dispersion) and wc_venue_cities.json (2018/2022/2026 finals venue cities with lat/lon/elevation_m) for the LIVE in-tournament travel + altitude signal. All structural terms are populated 32/32 in BOTH 2018 & 2022 with healthy variance (verified) on the stark natural contrast Agent-2 identified (2018 Russia 11 far-apart cities vs 2022 Qatar 5 cities in a 30km radius). HONEST GATE RESULT: one-at-a-time DETERMINISTIC match-level gate ablation shows NONE of the geography terms break the plateau — venue_travel_load REGRESSES +0.000140, circadian_shift +0.000115, host_league_acclim +0.000010 (~neutral), altitude_* exactly +0.000000 (correctly a benign near-constant: all 2018/2022 venues are low-altitude). Elo-residualizing travel did not help (+0.000150). Every pairwise/triple combo also regresses. So the geography block does NOT improve the credibility gate (mean_rps stays at 0.21044, France #5 / Argentina #2 invariant) and ALL geography features stay OUT of PRIOR_FEATURES (registered+enabled columns + diagnostics, fully revertible) — the disciplined one-at-a-time outcome. CONCRETE NET IMPROVEMENTS delivered without touching the gate (the genuinely 2026-specific overlooked signal the prior cannot see): (1) host_league_acclim wired as a LIVE-only FACE-VALID nudge (Agent-2 m-12-host-league-live-nudge-fallback) — it is GATE-NEUTRAL (0.21044 exact, no regression) AND has the CORRECT live ridge sign (net +0.0027) AND face-valid values (Mexico 12/26, USA/Canada 6, European powers 0), so a small clipped sign-enforced ATTACK bump (log1p-damped, NON-host only, hosts get host_gamma) lifts the pre-acclimatized non-host CONCACAF/CONMEBOL/AFC sides: LIVE p_win Colombia +0.00076, Australia +0.00044, Ecuador +0.00030, Croatia +0.00018, with the big non-adapted favorites slightly normalized (Argentina -0.00056, Brazil -0.00022). (2) ALTITUDE wired as a per-tie SIMULATOR multiplier (Agent-2 m-12-venue-physiology-simulator-block) — exp(-0.06*disadvantage) on each side's DC scoring rate at a VERIFIED high-altitude Mexican tie, altitude-native sides (Mexico/Andean CONMEBOL) exempt. It is correctly DORMANT on the current bracket (the one high-altitude R32 tie, M79 Mexico vs Ecuador, is native-vs-native -> symmetric (1.0,1.0) -> no spurious swing; no R16+ ties are in Mexico), which is the honest outcome given verified venue data — and the capability is now there + toggleable for any future altitude-asymmetric tie. Live: fresh crawl pulled 73 played WC2026 matches (72 group + 1 KO); R32 still 1/16 (Canada 1-0 South Africa LOCKED, no new KO games). 70 tests pass (7 new round-13 tests incl. a leakage guard per new structural builder + the live-nudge + altitude-multiplier + gate-preservation tests); --offline reproduces byte-for-byte (mean_rps 0.21044, identical knockout order Brazil champion / Spain vs Brazil final).",
+  "changes": [
+    {
+      "type": "data",
+      "name": "Added two STATIC geography lookups under data/raw/geo/ (offline-reproducible, loaded lazily+cached via config; no crawl, no dead-link risk). country_centroids.json: (lat,lon) for all 228 venue countries in results_raw since 1998 -> the STRUCTURAL backtest analog (inter-country travel/longitude). wc_venue_cities.json: (lat,lon,elevation_m) for the 2018 Russia (11), 2022 Qatar (5) and 2026 USA/Canada/Mexico (16) finals venue cities (exact martj42 city strings; verified elevations: Mexico City 2240m, Guadalajara metro Zapopan/Guadalupe 1566m, all US/Canada/Russia/Qatar <600m) -> the LIVE in-tournament travel + altitude signal.",
+      "files": ["data/raw/geo/country_centroids.json", "data/raw/geo/wc_venue_cities.json", "src/common/config.py"]
+    },
+    {
+      "type": "feature",
+      "name": "venue_travel_load (r-12-travel-load, HIGH) built + ENABLED as a column but OUT of the prior. Trailing-24m mean great-circle km between the venue COUNTRIES of consecutive fixtures (z-scored downstream), NaN below 3 located trips. STRUCTURAL -> populated 32/32 in 2018 (std 1318 km, intercontinental sides far higher) and 2022 (std 867 km). Face-valid by construction (globe-trotting CONMEBOL/AFC/CAF sides travel far more than compact-region UEFA). GATE: one-at-a-time +0.000140 REGRESSES (the habitual-travel proxy does not transfer to in-tournament fatigue, where every side is rested in one host country); Elo-residualized version also regresses (+0.000150). Kept as a column; revertible.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature",
+      "name": "circadian_shift (r-12-circadian-shift, MEDIUM) built + ENABLED as a column but OUT of the prior. Trailing-24m mean east-west time-zone displacement |lon_{i+1}-lon_i|/15 between consecutive fixtures (the DIRECTION/jet-lag part of travel, orthogonal to total km), NaN below 3 located trips. STRUCTURAL -> 32/32 in 2018 (std 0.90 zones) & 2022 (std 0.46). GATE: +0.000115 REGRESSES (same proxy-transfer issue as travel). Kept as a column; revertible.",
+      "files": ["src/features/registry.py"]
+    },
+    {
+      "type": "feature+model",
+      "name": "host_league_acclim (r-12-host-league-acclim, HIGH) built + ENABLED as a column, OUT of the prior, delivered as a LIVE-only FACE-VALID nudge. Count of squad players based in the host nation(s)' domestic league(s) (MLS+Liga MX+CPL for 2026; RPL 2018; QSL 2022), token-matched on the normalized club_display against a hardcoded per-edition host-league club set. STRUCTURAL + era-correct -> 32/32 in 2018 & 2022. Face-valid (hosts are the clear outlier: Russia 16, Qatar 26, Mexico 12; USA/Canada 6; European powers 0). GATE: +0.000010 one-at-a-time (~NEUTRAL, no regression to 6dp) so it earns no backtest-prior credit and stays out; but its LIVE ridge sign is CORRECT (net +0.0027) so it is delivered as a clipped sign-enforced ATTACK nudge (HOST_LEAGUE_NUDGE_LIVE=0.020 per log1p(count), clip 0.030, NON-host teams only -> hosts already get host_gamma; LIVE-only via _is_live -> backtest gate untouched). This is the proven NEUTRAL_NUDGE_LIVE / availability live-adjust pattern. host_league_acclim_share variant registered DISABLED.",
+      "files": ["src/features/registry.py", "src/model/strength.py"]
+    },
+    {
+      "type": "feature+model",
+      "name": "altitude_exposure + altitude_disadvantage (r-12-altitude, HIGH) built + ENABLED as columns, OUT of the prior, with ALTITUDE wired as a per-tie SIMULATOR multiplier (m-12-venue-physiology-simulator-block). altitude_exposure = count of played WC matches at >=1500m venues (live 2026: Mexico 3, South Korea 3, Colombia 2; 0 for all low-altitude 2018/2022 teams -> a benign backtest near-constant, GATE +0.000000 exactly). altitude_disadvantage = exposure*(1-acclimatized), acclimatized = Andean CONMEBOL / CONCACAF-Mexico. SIMULATOR multiplier (knockout._r32_altitude_multipliers, combined onto the existing per-tie rate-multiplier channel via _combine_mults): exp(-ALT_ALPHA*disadvantage_side) clipped to +/-6%, applied ONLY to R32 ties at a VERIFIED high-altitude venue (played-game city from results_raw, or the verified host anchor Mexico-plays-at-Estadio-Azteca). Correctly DORMANT this round (m-12-altitude adjusts 0 R32 ties: M79 Mexico-vs-Ecuador is native-vs-native -> symmetric; no R16+ ties in Mexico) -> no spurious swing, the honest outcome; toggleable capability for any future altitude-asymmetric tie. ALTITUDE_NATIVE_TEAMS set added to registry.",
+      "files": ["src/features/registry.py", "src/model/knockout.py", "src/run_all.py"]
+    },
+    {
+      "type": "test",
+      "name": "7 new round-13 tests (70 total, all green): test_venue_travel_load_pre_asof_and_orders_travellers (globe-trotter > home-only, post-as_of rows excluded — leakage guard, <3 trips -> NaN), test_circadian_shift_isolates_east_west (east-west bouncing >> same-country ~0, pre-as_of), test_host_league_acclim_counts_host_league_players (Liga MX count, era-correct, non-tournament cutoff -> NaN), test_altitude_features_zero_in_low_altitude_backtests (altitude_* == 0 in 2018/2022 -> cannot move the gate), test_host_league_nudge_is_live_only_face_valid_and_signed (adapted non-host UP, host excluded, sign enforced >=0, backtest snapshot not live), test_altitude_multiplier_symmetric_for_native_matchup (native-vs-native -> (1.0,1.0) no swing; unacclimatized side scaled <1; Mexico City in high set, Inglewood not), test_geo_features_out_of_prior_gate_preserved (all five geo terms stay OUT of PRIOR_FEATURES; live nudge enabled).",
+      "files": ["tests/test_pipeline.py"]
+    },
+    {
+      "type": "viz",
+      "name": "fig_geography_fatigue.png — the round-13 overlooked factor visualized for the live qualifiers: host-league acclimatization counts (hosts in red, excluded from the live nudge; adapted non-hosts in blue) + high-altitude WC2026 match exposure (Mexico City 2240m / Guadalajara 1566m). Wired into plots.make_all (knockout phase). 9 figures total.",
+      "files": ["src/viz/plots.py"]
+    }
+  ],
+  "live_state": {
+    "as_of": "2026-06-29",
+    "played_matches_ingested": 73,
+    "group_matches_played": 72,
+    "ko_matches_played": 1,
+    "ko_games_locked": 1,
+    "locked_ko": "M73: Canada 1-0 South Africa (Canada advanced to R16)",
+    "qualifiers": 32,
+    "eliminated_group_stage": 16,
+    "r32_ties_parsed": 16,
+    "parsed_r32_equals_real_ties": true,
+    "altitude_r32_ties_adjusted": 0,
+    "note": "No new KO games played since round 12 (still 1/16). The round-13 LIVE leaderboard movement is from the face-valid host-league acclimatization nudge (lifts pre-acclimatized non-host CONCACAF/CONMEBOL/AFC sides), not new results. The altitude simulator multiplier is correctly dormant (the only high-altitude R32 tie is altitude-native-vs-native)."
+  },
+  "feature_table": {
+    "n_teams_live": 48,
+    "n_features": 56,
+    "new_columns": ["venue_travel_load", "circadian_shift", "host_league_acclim",
+                    "host_league_acclim_share", "altitude_exposure", "altitude_disadvantage"],
+    "new_columns_in_prior": [],
+    "new_columns_enabled_not_in_prior": ["venue_travel_load", "circadian_shift",
+                                         "host_league_acclim", "altitude_exposure", "altitude_disadvantage"],
+    "new_columns_disabled_diagnostics": ["host_league_acclim_share"],
+    "notes": "All structural geo columns (travel/circadian/host_league) populated 32/32 in BOTH 2018 & 2022 with healthy variance (verified), so the gate genuinely measured them — and they regress or are neutral, so they stay OUT of the prior. host_league_acclim is delivered LIVE as a face-valid sign-enforced nudge (gate-neutral). altitude_* are 0 in the low-altitude backtests (benign constant) and drive the LIVE simulator multiplier."
+  },
+  "model": {
+    "type": "dixon_coles + GBM blend (w=0.45) + EB feature-prior shrinkage; knockout phase conditions on the REAL R32 bracket (1 KO game locked); per-round KO variance schedule + structural shootout blend + LIVE-only neutral-venue & host-league acclimatization nudges + per-tie rest & altitude scoring-rate multipliers",
+    "params": {
+      "xi_per_year": 0.10, "shrink_n0": 32.0, "ridge_alpha": 2.0,
+      "gbm_enabled": true, "gbm_blend_w": 0.45, "host_gamma_frac": 0.65,
+      "use_shootout_skill": true, "ko_variance_schedule": {"r32": 0.92, "r16": 0.92, "qf": 0.95, "sf": 0.97, "final": 1.02},
+      "live_coef_scale": {"elo_trend_48m": 0.5, "neutral_venue_form_resid": 0.0, "spine_age_cliff": 0.0},
+      "neutral_nudge_live": 0.06, "neutral_nudge_clip": 0.035,
+      "host_league_nudge_live": 0.020, "host_league_nudge_clip": 0.030,
+      "rest_kappa": 0.025, "alt_alpha": 0.06, "alt_clip": 0.06, "high_altitude_m": 1500.0,
+      "n_sims_final": 50000, "live_as_of": "2026-06-29"
+    }
+  },
+  "metrics": {
+    "match_model": {
+      "as_of": "2026-06-29 holdout",
+      "dixon_coles_holdout": {"rps": 0.16993, "log_loss": 0.87058, "brier": 0.51059, "accuracy": 0.59343},
+      "blend_holdout": {"rps": 0.16699, "log_loss": 0.86157, "brier": 0.5052, "accuracy": 0.60471},
+      "n_holdout": 2039
+    },
+    "backtest": {
+      "wc2018": {"rps": 0.20581, "log_loss": 0.97061, "brier": 0.57834, "accuracy": 0.59375,
+                 "champion_prob_rank_of_actual": 5, "actual": "France", "p_win_actual": 0.062,
+                 "champ_log_loss": 2.77869,
+                 "top5": ["Brazil", "Spain", "Argentina", "Germany", "France"]},
+      "wc2022": {"rps": 0.21507, "log_loss": 1.02743, "brier": 0.60688, "accuracy": 0.54688,
+                 "champion_prob_rank_of_actual": 2, "actual": "Argentina", "p_win_actual": 0.115,
+                 "champ_log_loss": 2.16474,
+                 "top5": ["Brazil", "Argentina", "Spain", "France", "Portugal"]},
+      "mean_rps": 0.21044,
+      "mean_champ_log_loss": 2.47172,
+      "deterministic_gate_ablation": {
+        "baseline_round12": 0.210440,
+        "venue_travel_load_only": 0.210580,
+        "circadian_shift_only": 0.210555,
+        "host_league_acclim_only": 0.210450,
+        "host_league_acclim_log_only": 0.210440,
+        "altitude_exposure_only": 0.210440,
+        "altitude_disadvantage_only": 0.210440,
+        "travel_resid_only": 0.210590,
+        "circ_resid_only": 0.210555,
+        "host_league_plus_altitude": 0.210450,
+        "all_four_combos": "every pairwise and triple combination REGRESSES (+0.00001 to +0.00015)"
+      },
+      "delta_vs_round12": "mean_rps UNCHANGED at 0.21044 (the geography block REGRESSES or is neutral on the gate and so stays OUT of the prior — the disciplined one-at-a-time outcome; the credibility gate is preserved exactly, France rank 5 / Argentina rank 2 invariant). The concrete net improvement is LIVE + capability, not gate: a face-valid GATE-NEUTRAL host-league acclimatization nudge that moves the live board in the verified-correct direction, plus a new toggleable altitude per-tie simulator multiplier."
+    },
+    "live_effect_host_league_nudge": {
+      "description": "LIVE p_win change ON vs OFF the host-league acclimatization nudge (gate untouched).",
+      "Colombia": "+0.00076", "Australia": "+0.00044", "Ecuador": "+0.00030",
+      "Croatia": "+0.00018", "Cape Verde": "+0.00000",
+      "Argentina": "-0.00056", "Brazil": "-0.00022", "Spain": "-0.00012", "Mexico": "-0.00026"
+    }
+  },
+  "current_prediction": {
+    "n_sims": 50000,
+    "as_of": "2026-06-29",
+    "phase": "knockout",
+    "ko_games_played": 1,
+    "title_probability_leader": "Argentina",
+    "modal_bracket_champion": "Brazil",
+    "top10": [
+      {"team": "Argentina", "p_win": 0.1552},
+      {"team": "Brazil", "p_win": 0.1239},
+      {"team": "Spain", "p_win": 0.1175},
+      {"team": "England", "p_win": 0.0695},
+      {"team": "France", "p_win": 0.0677},
+      {"team": "Colombia", "p_win": 0.0589},
+      {"team": "Portugal", "p_win": 0.0483},
+      {"team": "Germany", "p_win": 0.0445},
+      {"team": "Mexico", "p_win": 0.0422},
+      {"team": "Netherlands", "p_win": 0.0346}
+    ],
+    "predicted_final": {"team_a": "Spain", "team_b": "Brazil", "favorite": "Brazil", "p_favorite": 0.5261},
+    "predicted_semifinalists": ["Argentina", "Brazil", "France", "Spain"],
+    "note": "Argentina remains the robust all-paths title leader (15.5%); Brazil remains the modal champion on its softer Group-C bracket path (12.4%); Spain 11.8%. The round-13 visible mover is the face-valid host-league acclimatization nudge: Colombia +0.00076 (2 Liga MX players, Andean), Australia +0.00044, Ecuador +0.00030 UP — the pre-acclimatized non-host CONCACAF/CONMEBOL/AFC sides get a small sign-enforced lift in the all-neutral-venue tournament, with the big non-adapted favorites (Argentina/Brazil/Spain) and the hosts (who instead carry host_gamma) marginally normalized down. The altitude simulator multiplier is dormant (the only altitude R32 tie is native-vs-native). The credibility gate is preserved at 0.21044."
+  },
+  "mandatory_checks": {
+    "eliminated_groupstage_at_zero": "PASS (16 eliminated teams Uruguay/South Korea/Scotland/Saudi Arabia + 12 others all p_win=0; South Africa reached R32 but lost the locked tie -> p_r16=0, p_win=0, eliminated=False)",
+    "parsed_r32_equals_real_16_ties": "PASS (frozenset equality, n=16)",
+    "canada_in_r16": "PASS (p_r16=1.0, locked R32 winner)",
+    "probs_sum_to_1_over_live_qualifiers": "PASS (sum=1.000000 over 32 live qualifiers; full 48-team field present)",
+    "pytest": "PASS (70 passed; 7 new round-13 tests incl. a leakage guard per new structural builder + live-nudge + altitude-multiplier + gate-preservation tests)",
+    "offline_reproduces": "PASS (byte-identical mean_rps 0.21044, same backtest + knockout order: Brazil champion, Spain vs Brazil final, top5 Argentina/Brazil/Spain/England/France)"
+  },
+  "figures": [
+    "reports/figures/fig_knockout.png",
+    "reports/figures/fig_geography_fatigue.png",
+    "reports/figures/fig_path_vs_strength.png",
+    "reports/figures/fig_champ_probs.png",
+    "reports/figures/fig_feature_effects.png",
+    "reports/figures/fig_survival.png",
+    "reports/figures/fig_calibration.png",
+    "reports/figures/fig_elo_timeline.png",
+    "reports/figures/fig_feature_corr.png"
+  ],
+  "artifacts": [
+    "reports/PREDICTION.md",
+    "reports/overlooked_factors_ledger.md",
+    "reports/knockout_prediction.json",
+    "reports/championship_probabilities.csv",
+    "reports/round_reach_probabilities.csv",
+    "data/processed/backtest_summary.json",
+    "data/processed/sim_2026.parquet"
+  ],
+  "implemented_proposal_ids": ["r-12-travel-load", "r-12-altitude", "r-12-host-league-acclim",
+                               "r-12-circadian-shift", "m-12-venue-physiology-simulator-block",
+                               "m-12-host-league-live-nudge-fallback"],
+  "kept": [
+    "host_league_acclim (column; OUT of prior, gate-neutral; delivered LIVE as a face-valid sign-enforced acclimatization nudge -> moves pre-acclimatized non-host sides UP)",
+    "altitude per-tie SIMULATOR multiplier (m-12; toggleable capability, correctly dormant on the current native-vs-native altitude tie -> no spurious swing)",
+    "venue_travel_load (column; not in prior, regresses gate +0.000140)",
+    "circadian_shift (column; not in prior, regresses gate +0.000115)",
+    "altitude_exposure / altitude_disadvantage (columns; not in prior, 0 in low-altitude backtests; drive the live sim multiplier)",
+    "country_centroids.json + wc_venue_cities.json static geo lookups (offline-reproducible)"
+  ],
+  "reverted_or_disabled": [
+    "venue_travel_load as a prior term (regresses gate +0.000140; Elo-residualized version also +0.000150 — the habitual-travel proxy does not transfer to in-tournament fatigue)",
+    "circadian_shift as a prior term (regresses gate +0.000115)",
+    "host_league_acclim as a prior term (gate-neutral +0.000010 -> no credit; routed to the live nudge instead)",
+    "altitude_* as prior terms (0/benign-constant in the low-altitude backtests -> zero gate signal by construction; routed to the simulator multiplier instead)",
+    "host_league_acclim_share (disabled diagnostic variant)"
+  ],
+  "open_questions": [
+    "The geography-of-fatigue block does NOT break the gate plateau — every structural term regresses (travel +0.000140, circadian +0.000115) or is neutral (host_league +0.000010, altitude +0.000000). This is a genuine, measured negative result: a team's HABITUAL trailing-24m travel/timezone load does not predict its WC MATCH outcomes (at the finals every side is rested in one host country; the real travel effect is in-tournament, which is structurally a near-constant in the compact-or-low-altitude backtest editions). The discipline (one-at-a-time decides; do not promote regressors) is respected — all geo terms stay OUT of the prior. If Agent 2 disagrees and wants travel in the prior for the live 2026 footprint despite the gate cost, it is a one-line PRIOR_FEATURES toggle, but I judged the gate is the credibility metric and declined.",
+    "The altitude simulator multiplier is built and toggleable but DORMANT on the current bracket because (a) the only high-altitude R32 tie (M79 Mexico-vs-Ecuador) is altitude-native-vs-native -> symmetric, and (b) no R16+ ties are at Mexican venues (the Mexican stadiums host through R32 only). It therefore cannot move the current numbers — the honest outcome given verified venue data. I did NOT fabricate venue assignments for the unverifiable unplayed ties; the multiplier activates only at venues I can verify from played-game cities or the host anchor. If FIFA's published M-number->venue schedule is later ingested, the multiplier will light up automatically for any altitude-asymmetric tie.",
+    "host_league_acclim is GATE-NEUTRAL (helps no gate, hurts no gate) with a CORRECT live sign, so I routed it as the live nudge rather than the prior (no gate credit to claim, and adding a neutral column to the ridge fit is pointless). Its live effect is small (~0.0008 max p_win move) because it only touches the attack prior with a clipped ~3% bump then shrinks by n0=32 — appropriately conservative for a secondary adaptation signal. The hosts (Mexico/USA/Canada), which have the most host-league players, are deliberately EXCLUDED (they already carry host_gamma) -> they net slightly DOWN from the renormalization, which is the correct double-counting guard.",
+    "Net round-13 improvement is LIVE face-validity + a new capability, not a gate move. After three plateau-era rounds the honest read is that the backtestable structural seams that move the 64-match gate are largely exhausted; the remaining genuinely-2026-specific overlooked signal (altitude, host-league adaptation, all-neutral venues) is LIVE-only and is best validated by face-validity + calibration-neutrality, exactly as done here."
+  ]
+}

@@ -389,39 +389,12 @@
   },
   {
     "source": "martj42",
-    "url": "https://raw.githubusercontent.com/martj42/international_results/master/results.csv",
-    "status": 200,
-    "sha256": "8de6fabc5a5aaebc01661368ab6442c90cac4d8e85a37a2ce4ef3d2de16ced91",
-    "bytes": 3724003,
-    "from_cache": false,
-    "note": "martj42 results"
-  },
-  {
-    "source": "martj42",
     "url": "https://raw.githubusercontent.com/martj42/international_results/master/former_names.csv",
     "status": 200,
     "sha256": "2d57f59a3ac13b24c2fcf208ced5a38710529d122da38929838d0980b002677e",
     "bytes": 1691,
     "from_cache": false,
     "note": ""
-  },
-  {
-    "source": "martj42",
-    "url": "https://raw.githubusercontent.com/martj42/international_results/master/shootouts.csv",
-    "status": 200,
-    "sha256": "e52e503badc11021d5d243ddf2288346f63ad028bf8de75ae9cfb72c5475d807",
-    "bytes": 28809,
-    "from_cache": false,
-    "note": "martj42 shootouts"
-  },
-  {
-    "source": "martj42",
-    "url": "https://raw.githubusercontent.com/martj42/international_results/master/goalscorers.csv",
-    "status": 200,
-    "sha256": "6a0984888333d3c67ea16966d34d964bac422857d361e8439ea4371e8faff52d",
-    "bytes": 3253883,
-    "from_cache": false,
-    "note": "martj42 goalscorers"
   },
   {
     "source": "wikipedia",
@@ -2988,5 +2961,32 @@
     "bytes": 129414,
     "from_cache": false,
     "note": "uefa club coef 2026"
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/results.csv",
+    "status": 200,
+    "sha256": "df6a30676640fc647f2af51d387765996f75c7cda10d70d7c81ef9180c23df08",
+    "bytes": 3725503,
+    "from_cache": false,
+    "note": "martj42 results"
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/shootouts.csv",
+    "status": 200,
+    "sha256": "e52e503badc11021d5d243ddf2288346f63ad028bf8de75ae9cfb72c5475d807",
+    "bytes": 28809,
+    "from_cache": false,
+    "note": "martj42 shootouts"
+  },
+  {
+    "source": "martj42",
+    "url": "https://raw.githubusercontent.com/martj42/international_results/master/goalscorers.csv",
+    "status": 200,
+    "sha256": "89dc894d8cf87df3094997dc5b83e8e23d845ebe629da98044e4378169362544",
+    "bytes": 3268837,
+    "from_cache": false,
+    "note": "martj42 goalscorers"
   }
 ]

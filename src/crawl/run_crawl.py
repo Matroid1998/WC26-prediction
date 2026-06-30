@@ -30,12 +30,22 @@ CRAWLERS = [
 ]
 
 
-def run(as_of: str | None = None, offline: bool = False) -> dict:
-    """Run every crawler; return {name: 'ok'|'failed: <err>'}."""
+def run(as_of: str | None = None, offline: bool = False,
+        force_results: bool = False) -> dict:
+    """Run every crawler; return {name: 'ok'|'failed: <err>'}.
+
+    ``force_results`` re-fetches ONLY the martj42 results backbone from the
+    network (LIVE refresh so freshly-played WC matches are ingested); the fragile
+    best-effort sources stay on their cache to avoid needless hammering. After a
+    forced refresh, ``offline`` reproduces everything from the refreshed cache.
+    """
     status: dict[str, str] = {}
     for name, mod, mandatory in CRAWLERS:
         try:
-            mod.fetch(as_of=as_of, offline=offline)
+            if name == "results" and force_results and not offline:
+                mod.fetch(as_of=as_of, offline=offline, force=True)
+            else:
+                mod.fetch(as_of=as_of, offline=offline)
             status[name] = "ok"
         except Exception as exc:
             status[name] = f"failed: {exc!r}"
@@ -51,6 +61,8 @@ def run(as_of: str | None = None, offline: bool = False) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Run all crawlers (results mandatory, rest best-effort)")
     ap.add_argument("--offline", action="store_true", help="serve only from cache")
+    ap.add_argument("--force", action="store_true",
+                    help="LIVE refresh: re-fetch the martj42 results backbone from network")
     ap.add_argument("--as-of", default=None, help="optional cutoff passed to crawlers")
     args = ap.parse_args()
-    run(as_of=args.as_of, offline=args.offline)
+    run(as_of=args.as_of, offline=args.offline, force_results=args.force)
